@@ -10,42 +10,75 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
  * control bar) are intentionally not blurred: they would be repainted every frame.
  */
 
-html[data-setka-client="true"][data-setka-blur="on"]
+html[data-setka-client="true"][data-setka-glass="on"][data-setka-blur="on"]
     :is(
         .mx_ContextualMenu,
         [role="menu"],
         .mx_SetkaUserMenu_container,
         .mx_BaseCard,
         .mx_Dialog,
+        .mx_UserSettingsDialog,
         .mx_Toast_toast,
         .mx_AppTileMenuBar,
         .mx_Tooltip,
         .mx_RoomHeader,
-        .mx_MessageComposer_wrapper,
+        .mx_PinnedMessageBanner,
+        .mx_SpacePanel,
+        .mx_LeftPanel_panel:first-of-type .mx_LeftPanel_outerWrapper,
+        .mx_RightPanel,
+        .mx_SetkaHomeLanding_card,
+        .mx_SpaceRoomView_landing,
+        [data-testid="widget-pip-container"],
         .mx_SetkaCallMini,
         .mx_SetkaCall_menu,
         .mx_SetkaCallLobby_preview,
-        .mx_SetkaCallTile,
         .mx_RoomView_setkaCall .mx_MainSplit
     ) {
     backdrop-filter: blur(var(--setka-blur-strength)) saturate(120%) !important;
     -webkit-backdrop-filter: blur(var(--setka-blur-strength)) saturate(120%) !important;
 }
 
-html[data-setka-client="true"]:not([data-setka-blur="on"])
+/* Isolate composer backdrop blur on a static pseudo-layer so typing does not re-blur every keystroke */
+html[data-setka-client="true"] .mx_MessageComposer_wrapper {
+    position: relative;
+    isolation: isolate;
+    contain: layout style;
+}
+
+html[data-setka-client="true"][data-setka-glass="on"][data-setka-blur="on"] .mx_MessageComposer_wrapper::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: -1;
+    backdrop-filter: blur(var(--setka-blur-strength)) saturate(120%) !important;
+    -webkit-backdrop-filter: blur(var(--setka-blur-strength)) saturate(120%) !important;
+}
+
+html[data-setka-client="true"]:is(:not([data-setka-blur="on"]), [data-setka-glass="off"])
     :is(
         .mx_ContextualMenu,
         [role="menu"],
         .mx_SetkaUserMenu_container,
         .mx_BaseCard,
         .mx_Dialog,
+        .mx_UserSettingsDialog,
         .mx_Toast_toast,
         .mx_AppTileMenuBar,
         .mx_Tooltip,
         .mx_RoomHeader,
+        .mx_PinnedMessageBanner,
         .mx_MessageComposer_wrapper,
+        .mx_SpacePanel,
+        .mx_LeftPanel_panel:first-of-type .mx_LeftPanel_outerWrapper,
+        .mx_RightPanel,
+        .mx_SetkaHomeLanding_card,
+        .mx_SpaceRoomView_landing,
+        [data-testid="widget-pip-container"],
         .mx_SetkaCallMini,
         .mx_SetkaCall_menu,
+        .mx_SetkaCallLobby_preview,
         .mx_RoomView_setkaCall .mx_MainSplit
     ) {
     backdrop-filter: none !important;

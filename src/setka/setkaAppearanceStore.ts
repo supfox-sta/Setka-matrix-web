@@ -58,24 +58,21 @@ function parseHex(hex: string): { r: number; g: number; b: number } {
     };
 }
 
-function darken({ r, g, b }: { r: number; g: number; b: number }, amount: number): string {
-    return `rgb(${Math.max(0, r - amount)} ${Math.max(0, g - amount)} ${Math.max(0, b - amount)})`;
-}
-
 function buildInterfaceGradients(
     interfaceColor: string,
     glassOpacity: number,
     glassEnabled: boolean,
 ): { dark: string; light: string } {
     const alpha = glassEnabled ? glassOpacity / 100 : 0.92;
-    const alpha2 = alpha * 0.78;
+    const alpha2 = Number((alpha * 0.78).toFixed(3));
     const { r, g, b } = parseHex(interfaceColor);
-    const base = `rgb(${r} ${g} ${b})`;
-    const darkStop2 = darken({ r, g, b }, 14);
+    const r2 = Math.max(0, r - 14);
+    const g2 = Math.max(0, g - 14);
+    const b2 = Math.max(0, b - 14);
 
     return {
-        dark: `linear-gradient(155deg, ${base} / ${alpha}), ${darkStop2} / ${alpha2})`,
-        light: `linear-gradient(155deg, rgb(255 255 255 / ${Math.min(0.88, alpha + 0.5)}), ${base} / ${Math.min(0.42, alpha * 0.55)})`,
+        dark: `linear-gradient(155deg, rgb(${r} ${g} ${b} / ${alpha}), rgb(${r2} ${g2} ${b2} / ${alpha2}))`,
+        light: `linear-gradient(155deg, rgb(255 255 255 / ${Math.min(0.88, alpha + 0.5)}), rgb(${r} ${g} ${b} / ${Math.min(0.42, Number((alpha * 0.55).toFixed(3)))}))`,
     };
 }
 
@@ -84,10 +81,19 @@ export function readSetkaAppearance(): SetkaAppearanceSettings {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return { ...SETKA_APPEARANCE_DEFAULTS };
         const parsed = JSON.parse(raw) as Partial<SetkaAppearanceSettings>;
+        const rawOpacity = Number(parsed.glassOpacity);
+        const rawBlur = Number(parsed.blurPx);
         return {
-            glassOpacity: clamp(Number(parsed.glassOpacity) || SETKA_APPEARANCE_DEFAULTS.glassOpacity, 12, 48),
-            blurPx: clamp(Number(parsed.blurPx) || SETKA_APPEARANCE_DEFAULTS.blurPx, 0, 24),
-            accentColor: normalizeHex(parsed.accentColor ?? SETKA_APPEARANCE_DEFAULTS.accentColor, SETKA_APPEARANCE_DEFAULTS.accentColor),
+            glassOpacity: clamp(
+                Number.isFinite(rawOpacity) ? rawOpacity : SETKA_APPEARANCE_DEFAULTS.glassOpacity,
+                12,
+                48,
+            ),
+            blurPx: clamp(Number.isFinite(rawBlur) ? rawBlur : SETKA_APPEARANCE_DEFAULTS.blurPx, 0, 24),
+            accentColor: normalizeHex(
+                parsed.accentColor ?? SETKA_APPEARANCE_DEFAULTS.accentColor,
+                SETKA_APPEARANCE_DEFAULTS.accentColor,
+            ),
             interfaceColor: normalizeHex(
                 parsed.interfaceColor ?? SETKA_APPEARANCE_DEFAULTS.interfaceColor,
                 SETKA_APPEARANCE_DEFAULTS.interfaceColor,

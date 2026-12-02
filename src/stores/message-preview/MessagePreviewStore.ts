@@ -37,6 +37,8 @@ const ROOM_PREVIEW_CHANGED = "room_preview_changed";
 
 // The maximum number of events we're willing to look back on to get a preview.
 const MAX_EVENTS_BACKWARDS = 50;
+// Cap sequential decryption attempts per preview generation pass to keep room-list scrolling smooth.
+const MAX_PREVIEW_DECRYPT_ATTEMPTS = 5;
 
 // type merging ftw
 type TAG_ANY = "im.vector.any";
@@ -149,14 +151,13 @@ export class MessagePreviewStore extends AsyncStoreWithClient<EmptyObject> {
     }
 
     private async generatePreview(room: Room, tagId?: TagID): Promise<void> {
-        const events = [...room.getLiveTimeline().getEvents(), ...room.getPendingEvents()];
+        const liveTail = room.getLiveTimeline().getEvents().slice(-MAX_EVENTS_BACKWARDS);
+        const events = [...liveTail, ...room.getPendingEvents()];
 
         // sort events from oldest to newest
         events.sort((a: MatrixEvent, b: MatrixEvent) => {
             return a.getTs() - b.getTs();
         });
-
-        if (!events) return; // should only happen in tests
 
         let map = this.previews.get(room.roomId);
         if (!map) {
@@ -169,15 +170,18 @@ export class MessagePreviewStore extends AsyncStoreWithClient<EmptyObject> {
         if (tagId && !map.has(tagId)) map.set(tagId, null);
 
         let changed = false;
-        for (let i = events.length - 1; i >= 0; i--) {
-            if (i === events.length - MAX_EVENTS_BACKWARDS) {
-                // limit reached - clear the preview by breaking out of the loop
-                break;
-            }
-
+        let decryptAttempts = 0;
+        const minIndex = Math.max(0, events.length - MAX_EVENTS_BACKWARDS);
+        for (let i = events.length - 1; i >= minIndex; i--) {
             const event = events[i];
 
-            await this.matrixClient?.decryptEventIfNeeded(event);
+            if (event.isEncrypted() && event.shouldAttemptDecryption()) {
+                if (decryptAttempts >= MAX_PREVIEW_DECRYPT_ATTEMPTS) {
+                    continue;
+                }
+                decryptAttempts++;
+                await this.matrixClient?.decryptEventIfNeeded(event);
+            }
             const shouldHide = shouldHideEvent(event);
             if (shouldHide) continue;
             const previewDef = this.previewers[event.getType()];
@@ -213,10 +217,13 @@ export class MessagePreviewStore extends AsyncStoreWithClient<EmptyObject> {
             return; // we're done
         }
 
-        // At this point, we didn't generate a preview so clear it
+        // At this point, we didn't generate a preview so clear it only if one existed before.
+        const hadNonEmptyPreview = Array.from(map.values()).some((v) => v !== null);
         this.previews.set(room.roomId, new Map<TagID | TAG_ANY, MessagePreview | null>());
-        this.emit(UPDATE_EVENT, this);
-        this.emit(MessagePreviewStore.getPreviewChangedEventName(room), room);
+        if (hadNonEmptyPreview) {
+            this.emit(UPDATE_EVENT, this);
+            this.emit(MessagePreviewStore.getPreviewChangedEventName(room), room);
+        }
     }
 
     protected async onAction(payload: ActionPayload): Promise<void> {
@@ -230,8 +237,15 @@ export class MessagePreviewStore extends AsyncStoreWithClient<EmptyObject> {
             if (!roomId || !this.previews.has(roomId) || isHistoricalEvent) return;
 
             const room = this.matrixClient.getRoom(roomId);
-
             if (!room) return;
+
+            // Ignore scrollback events decrypting in TimelinePanel that cannot affect the latest preview.
+            if (payload.action === "MatrixActions.Event.decrypted") {
+                const existingPreview = this.previews.get(roomId)?.get(TAG_ANY);
+                if (existingPreview && event.getTs() < existingPreview.event.getTs()) {
+                    return;
+                }
+            }
 
             await this.generatePreview(room, TAG_ANY);
         }

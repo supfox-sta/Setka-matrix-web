@@ -16,7 +16,31 @@ import { decryptFile } from "./DecryptFile";
 import { type IDestroyable } from "./IDestroyable";
 import { getBlobSafeMimeType } from "./blobs.ts";
 
-// TODO: We should consider caching the blobs. https://github.com/vector-im/element-web/issues/17192
+// Bounded in-memory LRU cache for fetched/decrypted media blobs so scrolling or switching rooms
+// does not re-download or re-decrypt the same media.
+const MAX_MEDIA_BLOB_CACHE = 90;
+const mediaBlobCache = new Map<string, Promise<Blob>>();
+const mediaThumbBlobCache = new Map<string, Promise<Blob | null>>();
+
+function getOrCacheBlob<T>(cache: Map<string, Promise<T>>, key: string, loader: () => Promise<T>): Promise<T> {
+    const hit = cache.get(key);
+    if (hit) {
+        cache.delete(key);
+        cache.set(key, hit);
+        return hit;
+    }
+    const promise = loader().catch((err) => {
+        cache.delete(key);
+        throw err;
+    });
+    cache.set(key, promise);
+    while (cache.size > MAX_MEDIA_BLOB_CACHE) {
+        const oldestKey = cache.keys().next().value;
+        if (oldestKey === undefined) break;
+        cache.delete(oldestKey);
+    }
+    return promise;
+}
 
 export class MediaEventHelper implements IDestroyable {
     // Either an HTTP or Object URL (when encrypted) to the media.
@@ -74,44 +98,51 @@ export class MediaEventHelper implements IDestroyable {
 
     private fetchSource = (): Promise<Blob> => {
         const content = this.event.getContent<MediaEventContent>();
-        if (this.media.isEncrypted) {
-            return decryptFile(content.file, content.info);
-        }
+        const cacheKey = `${this.media.srcMxc}|${this.media.isEncrypted ? content.file?.url ?? "" : ""}`;
+        return getOrCacheBlob(mediaBlobCache, cacheKey, () => {
+            if (this.media.isEncrypted) {
+                return decryptFile(content.file, content.info);
+            }
 
-        return (
-            this.media
-                .downloadSource()
-                .then((r) => r.blob())
-                // Set the mime type from the event info on the blob
-                .then((blob) => blob.slice(0, blob.size, getBlobSafeMimeType(content.info?.mimetype ?? blob.type)))
-        );
+            return (
+                this.media
+                    .downloadSource()
+                    .then((r: Response) => r.blob())
+                    // Set the mime type from the event info on the blob
+                    .then((blob: Blob) => blob.slice(0, blob.size, getBlobSafeMimeType(content.info?.mimetype ?? blob.type)))
+            );
+        });
     };
 
     private fetchThumbnail = (): Promise<Blob | null> => {
         if (!this.media.hasThumbnail) return Promise.resolve(null);
 
         const content = this.event.getContent<ImageContent>();
-        if (this.media.isEncrypted) {
-            if (content.info?.thumbnail_file) {
-                return decryptFile(content.info.thumbnail_file, content.info.thumbnail_info);
-            } else {
-                // "Should never happen"
-                logger.warn("Media claims to have thumbnail and is encrypted, but no thumbnail_file found");
-                return Promise.resolve(null);
+        const thumbMxc = this.media.thumbnailMxc ?? "";
+        const cacheKey = `${thumbMxc}|${this.media.isEncrypted ? content.info?.thumbnail_file?.url ?? "" : ""}`;
+        return getOrCacheBlob(mediaThumbBlobCache, cacheKey, () => {
+            if (this.media.isEncrypted) {
+                if (content.info?.thumbnail_file) {
+                    return decryptFile(content.info.thumbnail_file, content.info.thumbnail_info);
+                } else {
+                    // "Should never happen"
+                    logger.warn("Media claims to have thumbnail and is encrypted, but no thumbnail_file found");
+                    return Promise.resolve(null);
+                }
             }
-        }
 
-        const thumbnailHttp = this.media.thumbnailHttp;
-        if (!thumbnailHttp) return Promise.resolve(null);
+            const thumbnailHttp = this.media.thumbnailHttp;
+            if (!thumbnailHttp) return Promise.resolve(null);
 
-        return (
-            fetch(thumbnailHttp)
-                .then((r) => r.blob())
-                // Set the mime type from the event info on the blob
-                .then((blob) =>
-                    blob.slice(0, blob.size, getBlobSafeMimeType(content.info?.thumbnail_info?.mimetype ?? blob.type)),
-                )
-        );
+            return (
+                fetch(thumbnailHttp)
+                    .then((r: Response) => r.blob())
+                    // Set the mime type from the event info on the blob
+                    .then((blob: Blob) =>
+                        blob.slice(0, blob.size, getBlobSafeMimeType(content.info?.thumbnail_info?.mimetype ?? blob.type)),
+                    )
+            );
+        });
     };
 
     public static isEligible(event: MatrixEvent): boolean {

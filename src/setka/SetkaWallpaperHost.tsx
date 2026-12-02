@@ -66,7 +66,10 @@ const SetkaWallpaperHost: React.FC<Props> = ({ client, currentRoomId }) => {
     const enabled = isSetkaHomeserver(client);
     const isDarkTheme = themeState.theme.includes("dark");
     const [revision, setRevision] = useState(0);
-    const [customImageUrl, setCustomImageUrl] = useState<string | null>(null);
+    const [customImageState, setCustomImageState] = useState<{ imageId: string | null; url: string | null }>({
+        imageId: null,
+        url: null,
+    });
 
     useLayoutEffect(() => {
         document.documentElement.dataset.setkaClient = enabled ? "true" : "false";
@@ -74,11 +77,15 @@ const SetkaWallpaperHost: React.FC<Props> = ({ client, currentRoomId }) => {
         if (enabled) {
             applySetkaAppearanceToDocument(readSetkaAppearance());
         }
+    }, [enabled, isDarkTheme]);
+
+    useEffect(() => {
         return () => {
             delete document.documentElement.dataset.setkaClient;
             delete document.documentElement.dataset.setkaThemeTone;
+            applyWallpaperStyles(null);
         };
-    }, [enabled, isDarkTheme]);
+    }, []);
 
     useEffect(() => {
         if (!enabled) return;
@@ -96,18 +103,21 @@ const SetkaWallpaperHost: React.FC<Props> = ({ client, currentRoomId }) => {
 
     useEffect(() => {
         if (!enabled || !imageId) {
-            setCustomImageUrl(null);
+            setCustomImageState({ imageId: null, url: null });
             return;
         }
         let cancelled = false;
         (async () => {
             const url = await getSetkaWallpaperImageObjectUrl(imageId);
-            if (!cancelled) setCustomImageUrl(url);
+            if (!cancelled) setCustomImageState({ imageId, url });
         })();
         return () => {
             cancelled = true;
         };
     }, [enabled, imageId, revision]);
+
+    const customImageUrl = imageId && customImageState.imageId === imageId ? customImageState.url : null;
+    const isCustomImagePending = Boolean(imageId && customImageState.imageId !== imageId);
 
     const wallpaper = useMemo(() => {
         if (!enabled) return null;
@@ -119,9 +129,12 @@ const SetkaWallpaperHost: React.FC<Props> = ({ client, currentRoomId }) => {
             applyWallpaperStyles(null);
             return;
         }
+        // Avoid flashing default remote wallpaper while an IndexedDB custom image is resolving.
+        if (isCustomImagePending) {
+            return;
+        }
         applyWallpaperStyles(wallpaper);
-        return () => applyWallpaperStyles(null);
-    }, [enabled, wallpaper]);
+    }, [enabled, wallpaper, isCustomImagePending]);
 
     return null;
 };

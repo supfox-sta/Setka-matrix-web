@@ -259,6 +259,7 @@ html[data-setka-client="true"] .mx_RoomView_setkaCall .mx_RightPanel .mx_BaseCar
 /* Header stays usable during call */
 html[data-setka-client="true"] .mx_RoomView_setkaCall .mx_RoomHeader {
     flex: 0 0 auto;
+    margin-bottom: 6px !important;
 }
 
 /* Apps drawer if present alongside call */
@@ -306,8 +307,6 @@ html[data-setka-client="true"] .mx_AppTileFullWidth {
     border: var(--setka-panel-bubble-border) !important;
     border-radius: 16px !important;
     background: var(--setka-panel-bubble-bg) !important;
-    backdrop-filter: blur(14px);
-    -webkit-backdrop-filter: blur(14px);
     overflow: hidden;
 }
 
@@ -356,8 +355,6 @@ html[data-setka-client="true"] .mx_RoomView_setkaCall .mx_MainSplit {
     border-radius: var(--setka-call-radius);
     background: var(--setka-panel-bubble-bg, rgb(22 14 48 / 72%));
     box-shadow: var(--setka-panel-bubble-shadow);
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
     overflow: hidden;
 }
 

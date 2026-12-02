@@ -18,8 +18,10 @@ import React, {
 } from "react";
 import {
     EventStatus,
+    EventType,
     type MatrixEvent,
     MatrixEventEvent,
+    MsgType,
     type Relations,
     type Room,
     RoomEvent,
@@ -71,8 +73,11 @@ import { EventTilePreviewBody } from "./EventTile/EventTilePreviewBody";
 import { EventTileThreadInfo, EventTileThreadPanelSummary } from "./EventTile/EventTileThreadInfo";
 import SetkaChannelCommentsRow from "../../../setka/SetkaChannelCommentsRow";
 import SetkaBotMessageButtons from "../../../setka/SetkaBotMessageButtons";
+import { SetkaMessageChecks } from "../../../setka/SetkaMessageChecks";
 import { isSetkaHomeserver } from "../../../setka/SetkaConfig";
 import { isSetkaChannelRoom } from "../../../setka/setkaChannelUtils";
+import { isSetkaVideoNote } from "../../../setka/setkaVideoNote";
+import { getSetkaBotReplyMarkup } from "../../../setka/setkaBotMarkup";
 import { EventTileTimestampSlot } from "./EventTile/EventTileTimestampSlot";
 import {
     EventTileViewModel,
@@ -82,6 +87,7 @@ import {
 } from "../../../viewmodels/room/timeline/event-tile/EventTileViewModel";
 import {
     getEventTileReceiptState,
+    isEligibleForSpecialReceipt,
     type EventTileReceiptState,
 } from "../../../viewmodels/room/timeline/event-tile/EventTileReceiptState";
 import {
@@ -198,6 +204,12 @@ export interface EventTileProps {
     /** Read receipts to show for this event. */
     readReceipts?: IReadReceiptProps[];
 
+    /** Whether at least one other user has read this message (for Telegram-style ✓✓ checkmarks). */
+    isReadByOthers?: boolean;
+
+    /** Whether this tile should play the subtle bottom-up entrance animation on initial mount. */
+    animateEntrance?: boolean;
+
     /** Opaque read receipt animation state keyed by user ID. */
     readReceiptMap?: { [userId: string]: IReadReceiptPosition };
 
@@ -305,9 +317,12 @@ export class UnwrappedEventTile extends React.Component<EventTileProps, IState> 
 
     private readonly id = uniqueId();
     private staleHoverCheckActive = false;
+    private readonly shouldAnimateEntrance: boolean;
 
     public constructor(props: EventTileProps, context: React.ContextType<typeof RoomContext>) {
         super(props, context);
+
+        this.shouldAnimateEntrance = Boolean(props.animateEntrance && !props.forExport);
 
         const thread = getEventTileThread(
             this.props.mxEvent,
@@ -360,12 +375,15 @@ export class UnwrappedEventTile extends React.Component<EventTileProps, IState> 
 
     public componentDidMount(): void {
         this.suppressReadReceiptAnimation = false;
-        this.e2eViewModelSubscription = this.e2eViewModel.subscribe(() => {
-            this.forceUpdate();
-        });
-        this.e2eViewModel.start();
-
         const client = MatrixClientPeg.safeGet();
+        const hidePadlockInSetka = isSetkaHomeserver(client);
+        if (!hidePadlockInSetka) {
+            this.e2eViewModelSubscription = this.e2eViewModel.subscribe(() => {
+                this.forceUpdate();
+            });
+            this.e2eViewModel.start();
+        }
+
         if (!this.props.forExport) {
             this.props.mxEvent.on(MatrixEventEvent.Decrypted, this.onDecrypted);
             this.props.mxEvent.on(MatrixEventEvent.Replaced, this.onReplaced);
@@ -382,10 +400,15 @@ export class UnwrappedEventTile extends React.Component<EventTileProps, IState> 
 
         this.props.mxEvent.on(ThreadEvent.Update, this.updateThread);
 
-        client.decryptEventIfNeeded(this.props.mxEvent);
+        if (this.props.mxEvent.isEncrypted() && this.props.mxEvent.shouldAttemptDecryption()) {
+            client.decryptEventIfNeeded(this.props.mxEvent);
+        }
 
         const room = client.getRoom(this.props.mxEvent.getRoomId());
-        room?.on(ThreadEvent.New, this.onNewThread);
+        if (room) {
+            room.setMaxListeners(0);
+            room.on(ThreadEvent.New, this.onNewThread);
+        }
     }
 
     private readonly updateThread = (thread: Thread): void => {
@@ -432,16 +455,19 @@ export class UnwrappedEventTile extends React.Component<EventTileProps, IState> 
         }
 
         // If we're not listening for receipts and expect to be, register a listener.
+        const client = MatrixClientPeg.safeGet();
         if (!this.isListeningForReceipts && this.receiptState.shouldListenForReceipts) {
-            MatrixClientPeg.safeGet().on(RoomEvent.Receipt, this.onRoomReceipt);
+            client.on(RoomEvent.Receipt, this.onRoomReceipt);
             this.isListeningForReceipts = true;
         }
-        this.e2eViewModel.setProps({
-            mxEvent: this.props.mxEvent,
-            isRoomEncrypted: this.context.isRoomEncrypted,
-            eventSendStatus: this.props.eventSendStatus,
-            enableListeners: !this.props.forExport,
-        });
+        if (!isSetkaHomeserver(client)) {
+            this.e2eViewModel.setProps({
+                mxEvent: this.props.mxEvent,
+                isRoomEncrypted: this.context.isRoomEncrypted,
+                eventSendStatus: this.props.eventSendStatus,
+                enableListeners: !this.props.forExport,
+            });
+        }
 
         if (this.props.resizeObserver && this.ref.current) this.props.resizeObserver.observe(this.ref.current);
 
@@ -597,6 +623,9 @@ export class UnwrappedEventTile extends React.Component<EventTileProps, IState> 
     };
 
     private renderE2EPadlock(): ReactNode {
+        if (isSetkaHomeserver(MatrixClientPeg.safeGet())) {
+            return null;
+        }
         const e2ePadlockViewState = this.e2eViewModel.getSnapshot();
 
         switch (e2ePadlockViewState.kind) {
@@ -921,7 +950,9 @@ export class UnwrappedEventTile extends React.Component<EventTileProps, IState> 
                 hideSender: this.props.hideSender,
             },
             timestamp: {
-                alwaysShowTimestamps: this.props.alwaysShowTimestamps,
+                alwaysShowTimestamps:
+                    this.props.alwaysShowTimestamps ||
+                    (isSetkaHomeserver(MatrixClientPeg.safeGet()) && this.props.layout === Layout.Bubble),
                 hideTimestamp: this.props.hideTimestamp,
                 threadReplyEventTs: threadState.threadReplyEventTs,
             },
@@ -981,7 +1012,6 @@ export class UnwrappedEventTile extends React.Component<EventTileProps, IState> 
             );
         }
 
-        const lineClasses = eventTileRenderState.line.className;
         const isRenderingNotification = eventTileSnapshot.event.isRenderingNotification;
         const isSeeingThroughMessageHiddenForModeration =
             eventTileSnapshot.event.isSeeingThroughMessageHiddenForModeration;
@@ -1042,7 +1072,45 @@ export class UnwrappedEventTile extends React.Component<EventTileProps, IState> 
         const groupPadlock = eventTileRenderState.e2ePadlock.showInGroupLine && this.renderE2EPadlock();
         const ircPadlock = eventTileRenderState.e2ePadlock.showInIrcLine && this.renderE2EPadlock();
 
-        const msgOption = (
+        const isSetkaBubble =
+            isSetkaHomeserver(MatrixClientPeg.safeGet()) && this.props.layout === Layout.Bubble;
+        const isDefaultRoomRendering =
+            this.context.timelineRenderingType !== TimelineRenderingType.Thread &&
+            this.context.timelineRenderingType !== TimelineRenderingType.Notification &&
+            this.context.timelineRenderingType !== TimelineRenderingType.ThreadsList &&
+            this.context.timelineRenderingType !== TimelineRenderingType.File;
+        const isSetkaBubbleDefault = isSetkaBubble && isDefaultRoomRendering;
+
+        const evContent = this.props.mxEvent.getContent<Record<string, any>>();
+        const evMsgType = evContent.msgtype as string | undefined;
+        const evType = this.props.mxEvent.getType();
+        const isVideoNoteEv = isSetkaBubble && isSetkaVideoNote(this.props.mxEvent);
+        const hasMediaCaption =
+            Boolean(evContent.filename && evContent.filename !== evContent.body) &&
+            (evMsgType === MsgType.Image ||
+                evMsgType === MsgType.Video ||
+                evMsgType === MsgType.File ||
+                evMsgType === MsgType.Audio);
+        const setkaSemanticClasses: string[] = [];
+        if (isSetkaBubble) {
+            if (evType === EventType.RTCNotification) setkaSemanticClasses.push("mx_EventTile_setkaCall");
+            if (isVideoNoteEv) setkaSemanticClasses.push("mx_EventTile_setkaVideoNote");
+            if (!isVideoNoteEv && (evMsgType === MsgType.File || evMsgType === MsgType.Audio)) {
+                setkaSemanticClasses.push("mx_EventTile_setkaFileOrAudio");
+            }
+            if (hasMediaCaption) setkaSemanticClasses.push("mx_EventTile_setkaHasCaption");
+            if (!isVideoNoteEv && (evMsgType === MsgType.Image || evMsgType === MsgType.Video) && !hasMediaCaption) {
+                setkaSemanticClasses.push("mx_EventTile_setkaMediaOnly");
+            }
+            if (getSetkaBotReplyMarkup(this.props.mxEvent)) setkaSemanticClasses.push("mx_EventTile_setkaBotButtons");
+            if (this.props.mxEvent.replacingEventId() || this.props.replacingEventId) {
+                setkaSemanticClasses.push("mx_EventTile_setkaEdited");
+            }
+            if (this.props.isRedacted) setkaSemanticClasses.push("mx_EventTile_setkaRedacted");
+        }
+        const lineClasses = [eventTileRenderState.line.className, ...setkaSemanticClasses].filter(Boolean).join(" ");
+
+        const msgOption = isSetkaBubbleDefault ? null : (
             <ReceiptAdapter
                 receiptState={this.receiptState}
                 eventSendStatus={this.props.eventSendStatus}
@@ -1233,19 +1301,91 @@ export class UnwrappedEventTile extends React.Component<EventTileProps, IState> 
 
             default: {
                 // Pinned, Room, Search
+                const isInfoEvent = Boolean(eventTileSnapshot.root.classState.mx_EventTile_info);
+                const showSetkaChecks =
+                    isSetkaBubble &&
+                    isOwnEvent &&
+                    !isInfoEvent &&
+                    !this.props.isRedacted &&
+                    (isEligibleForSpecialReceipt(this.props.mxEvent) ||
+                        this.props.mxEvent.getType() === EventType.RTCNotification);
+                const inlineTimestampNode =
+                    isSetkaBubble && !isInfoEvent && (groupTimestamp || showSetkaChecks) ? (
+                        <span className="mx_SetkaBubbleMeta">
+                            {groupTimestamp}
+                            {showSetkaChecks && (
+                                <SetkaMessageChecks
+                                    isOwnEvent={isOwnEvent}
+                                    eventSendStatus={this.props.eventSendStatus}
+                                    isReadByOthers={this.props.isReadByOthers}
+                                    readReceipts={this.props.readReceipts}
+                                />
+                            )}
+                        </span>
+                    ) : (
+                        groupTimestamp
+                    );
+
+                const innerLineContent = (includeThreadInfo: boolean): ReactNode => (
+                    <>
+                        {this.renderContextMenu()}
+                        {isSetkaBubble && !isInfoEvent ? sender : null}
+                        {!isSetkaBubble ? inlineTimestampNode : null}
+                        {groupPadlock}
+                        {replyChain}
+                        {renderTile(
+                            eventTileSnapshot.root.data.shape,
+                            this.createRenderTileProps({
+                                isSeeingThroughMessageHiddenForModeration,
+                            }),
+                        )}
+                        {isSetkaHomeserver(MatrixClientPeg.safeGet()) && (
+                            <SetkaBotMessageButtons mxEvent={this.props.mxEvent} />
+                        )}
+                        {isSetkaBubble ? inlineTimestampNode : null}
+                        {actionBar}
+                        {eventTileRenderState.footer.showInIrcLayout && (
+                            <>
+                                <EventTileFooter
+                                    eventTileViewModel={this.viewModel}
+                                    mxEvent={this.props.mxEvent}
+                                    reactions={this.state.reactions}
+                                    hasFooter={hasFooter}
+                                    hasPinnedMessageBadge={hasPinnedMessageBadge}
+                                    hasReactionsRow={hasReactionsRow}
+                                    pinnedMessageBadgeAriaDescribedBy={this.id}
+                                    placement="irc"
+                                />
+                                {includeThreadInfo && !hideSetkaChannelThreadInfo && (
+                                    <EventTileThreadInfo
+                                        eventTileViewModel={this.viewModel}
+                                        mxEvent={this.props.mxEvent}
+                                        threadState={threadState}
+                                    />
+                                )}
+                            </>
+                        )}
+                    </>
+                );
+
+                const rootAttrs = this.createInteractiveRootAttributes(rootRenderState);
+                if (isVideoNoteEv && typeof rootAttrs.className === "string") {
+                    rootAttrs.className = `${rootAttrs.className} mx_EventTile_setkaVideoNote`;
+                }
                 return React.createElement(
                     this.props.as || "li",
                     {
-                        ...this.createInteractiveRootAttributes(rootRenderState),
+                        ...rootAttrs,
                         "tabIndex": -1,
                         "data-layout": eventTileSnapshot.root.data.layout,
                         "data-self": eventTileSnapshot.root.data.isOwnEvent,
                         "data-event-id": eventTileSnapshot.root.data.eventId,
                         "data-has-reply": eventTileSnapshot.root.data.hasReply,
+                        "data-setka-enter": isSetkaBubble && this.shouldAnimateEntrance ? "true" : undefined,
                     },
                     <>
                         {ircTimestamp}
-                        {sender}
+                        {!isSetkaBubble || isInfoEvent ? sender : null}
                         {ircPadlock}
                         {avatar}
                         {hideSetkaChannelThreadInfo ? (
@@ -1256,34 +1396,7 @@ export class UnwrappedEventTile extends React.Component<EventTileProps, IState> 
                                     key="mx_EventTile_line"
                                     onContextMenu={this.onContextMenu}
                                 >
-                                    {this.renderContextMenu()}
-                                    {groupTimestamp}
-                                    {groupPadlock}
-                                    {replyChain}
-                                    {renderTile(
-                                        eventTileSnapshot.root.data.shape,
-                                        this.createRenderTileProps({
-                                            isSeeingThroughMessageHiddenForModeration,
-                                        }),
-                                    )}
-                                    {isSetkaHomeserver(this.props.mxEvent.client) && (
-                                        <SetkaBotMessageButtons mxEvent={this.props.mxEvent} />
-                                    )}
-                                    {actionBar}
-                                    {eventTileRenderState.footer.showInIrcLayout && (
-                                        <>
-                                            <EventTileFooter
-                                                eventTileViewModel={this.viewModel}
-                                                mxEvent={this.props.mxEvent}
-                                                reactions={this.state.reactions}
-                                                hasFooter={hasFooter}
-                                                hasPinnedMessageBadge={hasPinnedMessageBadge}
-                                                hasReactionsRow={hasReactionsRow}
-                                                pinnedMessageBadgeAriaDescribedBy={this.id}
-                                                placement="irc"
-                                            />
-                                        </>
-                                    )}
+                                    {innerLineContent(false)}
                                 </div>
                                 {this.context.room && (
                                     <SetkaChannelCommentsRow
@@ -1301,41 +1414,7 @@ export class UnwrappedEventTile extends React.Component<EventTileProps, IState> 
                                 key="mx_EventTile_line"
                                 onContextMenu={this.onContextMenu}
                             >
-                                {this.renderContextMenu()}
-                                {groupTimestamp}
-                                {groupPadlock}
-                                {replyChain}
-                                {renderTile(
-                                    eventTileSnapshot.root.data.shape,
-                                    this.createRenderTileProps({
-                                        isSeeingThroughMessageHiddenForModeration,
-                                    }),
-                                )}
-                                {isSetkaHomeserver(this.props.mxEvent.client) && (
-                                    <SetkaBotMessageButtons mxEvent={this.props.mxEvent} />
-                                )}
-                                {actionBar}
-                                {eventTileRenderState.footer.showInIrcLayout && (
-                                    <>
-                                        <EventTileFooter
-                                            eventTileViewModel={this.viewModel}
-                                            mxEvent={this.props.mxEvent}
-                                            reactions={this.state.reactions}
-                                            hasFooter={hasFooter}
-                                            hasPinnedMessageBadge={hasPinnedMessageBadge}
-                                            hasReactionsRow={hasReactionsRow}
-                                            pinnedMessageBadgeAriaDescribedBy={this.id}
-                                            placement="irc"
-                                        />
-                                        {!hideSetkaChannelThreadInfo && (
-                                            <EventTileThreadInfo
-                                                eventTileViewModel={this.viewModel}
-                                                mxEvent={this.props.mxEvent}
-                                                threadState={threadState}
-                                            />
-                                        )}
-                                    </>
-                                )}
+                                {innerLineContent(true)}
                             </div>
                         )}
                         {eventTileRenderState.footer.showInDefaultLayout && (

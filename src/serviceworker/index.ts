@@ -17,6 +17,19 @@ const serverSupportMap: {
 } = {};
 
 const AUTH_POST_MESSAGE_TIMEOUT_MS = 3000;
+const pendingUserInfoResolvers = new Map<
+    string,
+    (data: { userId: string; deviceId: string; homeserver: string }) => void
+>();
+
+global.addEventListener("message", (event: MessageEvent) => {
+    const key = event.data?.responseKey;
+    if (typeof key !== "string") return;
+    const resolve = pendingUserInfoResolvers.get(key);
+    if (!resolve) return;
+    pendingUserInfoResolvers.delete(key);
+    resolve(event.data);
+});
 
 // @ts-expect-error - service worker types are not available. See 'fetch' event handler.
 async function resolveClientForFetch(event: FetchEvent): Promise<unknown | undefined> {
@@ -181,37 +194,21 @@ async function askClientForUserIdParams(
     client: unknown,
 ): Promise<{ userId: string; deviceId: string; homeserver: string }> {
     return new Promise((resolve, reject) => {
-        // Dev note: this uses postMessage, which is a highly insecure channel. postMessage is typically visible to other
-        // tabs, windows, browser extensions, etc, making it far from ideal for sharing sensitive information. This is
-        // why our service worker calculates/decrypts the access token manually: we don't want the user's access token
-        // to be available to (potentially) malicious listeners. We do require some information for that decryption to
-        // work though, and request that in the least sensitive way possible.
-        //
-        // We could also potentially use some version of TLS to encrypt postMessage, though that feels way more involved
-        // than just reading IndexedDB ourselves.
-
-        // Avoid stalling the tab in case something goes wrong.
-        const timeoutId = setTimeout(() => reject(new Error("timeout in postMessage")), AUTH_POST_MESSAGE_TIMEOUT_MS);
-
-        // We don't need particularly good randomness here - we just use this to generate a request ID, so we know
-        // which postMessage reply is for our active request.
-        const responseKey = Math.random().toString(36);
-
-        // Add the listener first, just in case the tab is *really* fast.
-        const listener = (event: MessageEvent): void => {
-            if (event.data?.responseKey !== responseKey) return; // not for us
-            clearTimeout(timeoutId); // do this as soon as possible, avoiding a race between resolve and reject.
-            resolve(event.data); // "unblock" the remainder of the thread, if that were such a thing in JavaScript.
-            global.removeEventListener("message", listener); // cleanup, since we're not going to do anything else.
-        };
-        global.addEventListener("message", listener);
-
         if (!client || typeof (client as SwClient).postMessage !== "function") {
-            clearTimeout(timeoutId);
-            global.removeEventListener("message", listener);
             reject(new Error("SW: No client available for postMessage"));
             return;
         }
+
+        const responseKey = Math.random().toString(36);
+        const timeoutId = setTimeout(() => {
+            pendingUserInfoResolvers.delete(responseKey);
+            reject(new Error("timeout in postMessage"));
+        }, AUTH_POST_MESSAGE_TIMEOUT_MS);
+
+        pendingUserInfoResolvers.set(responseKey, (data) => {
+            clearTimeout(timeoutId);
+            resolve(data);
+        });
 
         // Ask the tab for the information we need. This is handled by WebPlatform.
         (client as SwClient).postMessage({ responseKey, type: "userinfo" });

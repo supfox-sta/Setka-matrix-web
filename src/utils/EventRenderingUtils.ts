@@ -21,6 +21,7 @@ import SettingsStore from "../settings/SettingsStore";
 import { haveRendererForEvent, JitsiEventFactory, JSONEventFactory, pickFactory } from "../events/EventTileFactory";
 import { getMessageModerationState, isLocationEvent, MessageModerationState } from "./EventUtils";
 import { ElementCallEventType } from "../call-types";
+import { isSetkaHomeserver } from "../setka/SetkaConfig";
 
 const calcIsInfoMessage = (
     eventType: EventType | string,
@@ -83,9 +84,10 @@ export function getEventDisplayInfo(
         eventType === EventType.RoomCreate ||
         eventType === EventType.RoomEncryption ||
         factory === JitsiEventFactory;
+    const isSetkaClient = isSetkaHomeserver(matrixClient);
     const isLeftAlignedBubbleMessage =
         !isBubbleMessage &&
-        (eventType === EventType.RTCNotification ||
+        ((!isSetkaClient && eventType === EventType.RTCNotification) ||
             eventType === EventType.CallInvite ||
             ElementCallEventType.matches(eventType));
     let isInfoMessage = calcIsInfoMessage(eventType, content, isBubbleMessage, isLeftAlignedBubbleMessage);
@@ -134,7 +136,7 @@ export function getEventDisplayInfo(
                                             │     Bubble        └──┼─┘
                                             └──────────────────────┘
     */
-    const isAlignedBetweenBubbles = eventType === EventType.RTCNotification;
+    const isAlignedBetweenBubbles = !isSetkaClient && eventType === EventType.RTCNotification;
 
     return {
         hasRenderer: !!factory,

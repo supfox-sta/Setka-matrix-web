@@ -6,8 +6,17 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only OR LicenseRef-Element-Com
 Please see LICENSE files in the repository root for full details.
 */
 
-import React, { useCallback, useMemo, type ComponentProps } from "react";
-import { type Room, RoomType, KnownMembership, EventType, RoomEvent } from "matrix-js-sdk/src/matrix";
+import React, { useCallback, useEffect, useMemo, useState, type ComponentProps } from "react";
+import {
+    ClientEvent,
+    type MatrixEvent,
+    type Room,
+    RoomType,
+    KnownMembership,
+    EventType,
+    RoomEvent,
+    RoomStateEvent,
+} from "matrix-js-sdk/src/matrix";
 import { type RoomAvatarEventContent } from "matrix-js-sdk/src/types";
 
 import BaseAvatar from "./BaseAvatar";
@@ -42,6 +51,26 @@ const RoomAvatar: React.FC<IProps> = ({ room, viewAvatarOnClick, onClick, oobDat
     const roomName = name ?? oobData?.name ?? "?";
     const avatarEvent = useRoomState(room, (state) => state.getStateEvents(EventType.RoomAvatar, ""));
     const roomIdName = useRoomIdName(room, oobData);
+    const [dmRevision, setDmRevision] = useState(0);
+
+    // For DM rooms without explicit m.room.avatar, react when member events or m.direct populate.
+    useEffect(() => {
+        if (!room || avatarEvent) return;
+        const bump = (): void => setDmRevision((v) => v + 1);
+        const onAccountData = (ev: MatrixEvent): void => {
+            if (ev.getType() === EventType.Direct) bump();
+        };
+        room.setMaxListeners(0);
+        room.client?.setMaxListeners(0);
+        room.on(RoomStateEvent.Members, bump);
+        room.on(RoomEvent.MyMembership, bump);
+        room.client?.on(ClientEvent.AccountData, onAccountData);
+        return () => {
+            room.removeListener(RoomStateEvent.Members, bump);
+            room.removeListener(RoomEvent.MyMembership, bump);
+            room.client?.removeListener(ClientEvent.AccountData, onAccountData);
+        };
+    }, [room, avatarEvent]);
 
     const showAvatarsOnInvites =
         useSettingValue("mediaPreviewConfig", room?.roomId).invite_avatars === MediaPreviewValue.On;
@@ -81,7 +110,7 @@ const RoomAvatar: React.FC<IProps> = ({ room, viewAvatarOnClick, onClick, oobDat
                 avatarEvent?.getContent<RoomAvatarEventContent>().url,
             ),
         ]);
-    }, [showAvatarsOnInvites, room, size, avatarEvent, oobData]);
+    }, [showAvatarsOnInvites, room, size, avatarEvent, oobData, dmRevision]);
 
     return (
         <BaseAvatar

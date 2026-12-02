@@ -96,6 +96,14 @@ export interface EventTileSenderProfileStateInput {
     isCallInvite: boolean;
     /** Whether the event is an RTC notification. */
     isRtcNotification: boolean;
+    /** Whether the Setka Telegram-style bubble layout is active. */
+    isSetkaBubble?: boolean;
+    /** Whether the tile is the last event in its sender group. */
+    isLastInSection?: boolean;
+    /** Whether the event was sent by the current user. */
+    isOwnEvent?: boolean;
+    /** Whether sender details should be hidden (e.g. 1:1 DMs). */
+    hideSender?: boolean;
 }
 
 /** EventTile avatar and sender profile display state. */
@@ -118,6 +126,10 @@ export function getEventTileSenderProfileState({
     isRoomCreate,
     isCallInvite,
     isRtcNotification,
+    isSetkaBubble,
+    isLastInSection,
+    isOwnEvent,
+    hideSender,
 }: EventTileSenderProfileStateInput): EventTileSenderProfileState {
     if (isRenderingNotification) {
         return { avatarSize: "24px", needsSenderProfile: true };
@@ -140,6 +152,20 @@ export function getEventTileSenderProfileState({
 
     if (layout === Layout.IRC) {
         return { avatarSize: "14px", needsSenderProfile: true };
+    }
+
+    if (isSetkaBubble) {
+        if (isCallInvite || ElementCallEventType.matches(eventType)) {
+            return { avatarSize: null, needsSenderProfile: false };
+        }
+        // Telegram-style bubbles: no own avatar, no avatars in 1:1 DMs,
+        // and incoming group avatars sit at the bottom of the last message in a group.
+        const showIncomingGroupAvatar = !isOwnEvent && !hideSender && isLastInSection !== false;
+        const showSenderName = !isOwnEvent && !hideSender && !continuation;
+        return {
+            avatarSize: showIncomingGroupAvatar ? "32px" : null,
+            needsSenderProfile: showSenderName,
+        };
     }
 
     if (
@@ -256,6 +282,8 @@ export interface ShouldShowTimestampInput {
     actionBarFocused: boolean;
     /** Whether an EventTile context menu is currently open. */
     hasContextMenu: boolean;
+    /** Whether Setka client mode is active (allows timestamps on call bubbles). */
+    isSetkaClient?: boolean;
 }
 
 /** Whether EventTile should render the message timestamp. */
@@ -269,10 +297,11 @@ export function getShouldShowTimestamp({
     focusWithin,
     actionBarFocused,
     hasContextMenu,
+    isSetkaClient,
 }: ShouldShowTimestampInput): boolean {
     return (
         !!eventTs &&
-        !isRtcNotification &&
+        (!isRtcNotification || !!isSetkaClient) &&
         !hideTimestamp &&
         (alwaysShowTimestamps || last || hover || focusWithin || actionBarFocused || hasContextMenu)
     );

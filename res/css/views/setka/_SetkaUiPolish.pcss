@@ -21,8 +21,6 @@ html[data-setka-client="true"] .mx_UserSettingsDialog {
     overflow: hidden !important;
     border: 1px solid var(--setka-panel-bubble-border, rgb(255 255 255 / 16%)) !important;
     background: var(--setka-panel-bubble-bg) !important;
-    backdrop-filter: blur(calc(var(--setka-blur-strength, 10px) * 1.4));
-    -webkit-backdrop-filter: blur(calc(var(--setka-blur-strength, 10px) * 1.4));
     box-shadow: 0 24px 64px rgb(0 0 0 / 40%) !important;
 }
 
@@ -428,7 +426,9 @@ html[data-setka-client="true"] .mx_LeftPanel_panel [data-testid="room-list-heade
 html[data-setka-client="true"] .mx_LeftPanel_panel [class*="RoomListSearch"],
 html[data-setka-client="true"] .mx_LeftPanel_panel [class*="roomListSearch"],
 html[data-setka-client="true"] .mx_LeftPanel_panel [data-testid="room-list-search"] {
-    margin: 4px 12px 10px !important;
+    margin: 2px 0 6px !important;
+    padding: 4px 12px 12px !important;
+    min-height: 58px !important;
 }
 
 /* ===== Glass switched off: no blur and solid surfaces EVERYWHERE (not only the few tokenised panels) ===== */
@@ -630,12 +630,16 @@ html[data-setka-client="true"] .mx_MatrixChat .mx_Separator[data-separator-type]
     z-index: 0;
     width: 4px;
     height: 56px;
+    border: none !important;
     border-radius: 999px;
     background: rgb(255 255 255 / 22%);
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
     transform: translate(-50%, -50%);
     transition:
         height 180ms ease,
-        background 180ms ease,
+        background-color 180ms ease,
         width 180ms ease;
     pointer-events: none;
 }

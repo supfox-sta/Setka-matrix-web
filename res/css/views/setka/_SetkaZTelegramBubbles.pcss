@@ -1,0 +1,558 @@
+/*
+Copyright 2026 Setka Matrix
+SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
+*/
+
+/* ===== Telegram-style bubble layout, inline metadata (time + checkmarks), call cards & live animations ===== */
+
+html[data-setka-client="true"] {
+    --setka-tg-radius: 17px;
+    --setka-tg-inner-radius: 5px;
+}
+
+/* 1. Gutters & alignment: no empty right-hand receipt column, no self avatar */
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"]:not(.mx_EventTile_info) {
+    --EventTile_bubble_line-margin-inline-start: 0px;
+    --EventTile_bubble_line-margin-inline-end: 0px;
+    --EventTile_bubble-margin-inline-start: 46px;
+    --EventTile_bubble-margin-inline-end: 16px;
+    padding: 1.5px 0 !important;
+    contain: layout style;
+}
+
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"]:not(.mx_EventTile_info):not(.mx_EventTile_continuation) {
+    margin-top: 6px;
+}
+
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"].mx_EventTile_noSender[data-self="false"]:not(.mx_EventTile_info) {
+    --EventTile_bubble-margin-inline-start: 14px;
+    --EventTile_bubble-margin-inline-end: 36px;
+}
+
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"][data-self="true"]:not(.mx_EventTile_info) {
+    --EventTile_bubble-margin-inline-start: 36px;
+    --EventTile_bubble-margin-inline-end: 14px;
+}
+
+/* 2. Avatars: hide self avatar; align incoming group avatar to bottom-left of last message */
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"][data-self="true"] .mx_EventTile_avatar {
+    display: none !important;
+}
+
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"][data-self="false"]:not(.mx_EventTile_info) .mx_EventTile_avatar {
+    top: auto !important;
+    bottom: 2px !important;
+    left: -38px !important;
+    border: none !important;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 24%) !important;
+}
+
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"][data-self="false"]:not(.mx_EventTile_info) .mx_EventTile_avatar img {
+    box-shadow: none !important;
+}
+
+/* 3. Telegram bubble width, padding & grouped corner radii */
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"]:not(.mx_EventTile_info):not(.mx_EventTile_sticker):not(.mx_EventTile_setkaVideoNote) .mx_EventTile_line {
+    --EventBubbleTile_line-max-width: min(74%, 560px);
+    position: relative;
+    display: flex !important;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+    border-radius: var(--setka-tg-radius) !important;
+    width: fit-content;
+    max-width: var(--EventBubbleTile_line-max-width);
+    min-width: 0;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 16%) !important;
+}
+
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"]:not(.mx_EventTile_noBubble):not(.mx_EventTile_alignedBetweenBubbles):not(.mx_EventTile_info):not(.mx_EventTile_sticker) .mx_EventTile_line:not(.mx_EventTile_mediaLine) {
+    padding: 7px 11px 7px 12px !important;
+}
+
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_EventTile_line.mx_EventTile_mediaLine {
+    width: fit-content;
+    min-width: 118px;
+    max-width: min(74%, 340px);
+    padding: 4px !important;
+    gap: 4px;
+}
+
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_EventTile_line.mx_EventTile_mediaLine.mx_EventTile_setkaFileOrAudio {
+    min-width: min(220px, 78%);
+    max-width: min(78%, 420px);
+    padding: 8px 12px 7px !important;
+}
+
+/* Keep caption & media stacked cleanly without horizontal squeezing or right-hand void */
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_EventTile_line.mx_EventTile_mediaLine .mx_EventTile_content {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    min-width: 0;
+    width: 100%;
+}
+
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_EventTile_line.mx_EventTile_setkaHasCaption {
+    min-width: min(220px, 72%);
+}
+
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_ImageBody,
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_MImageBody {
+    width: 100%;
+    min-width: 0;
+}
+
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_ImageBody .mx_ImageBody_container,
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_MImageBody {
+    border-radius: 13px;
+    overflow: hidden;
+    background: rgb(0 0 0 / 16%);
+    min-width: 110px;
+    min-height: 72px;
+    max-width: min(320px, 68vw);
+    max-height: 340px;
+}
+
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_EventTile_line.mx_EventTile_setkaHasCaption .mx_ImageBody .mx_ImageBody_container {
+    width: 100% !important;
+    max-width: 100% !important;
+    display: flex;
+    justify-content: center;
+    background: rgb(0 0 0 / 20%);
+}
+
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_ImageBody_image,
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_MImageBody_thumbnail,
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_MVideoBody video {
+    display: block;
+    max-width: min(320px, 68vw);
+    max-height: 340px;
+    border-radius: 13px;
+    object-fit: contain;
+}
+
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_EventTile_line.mx_EventTile_setkaHasCaption .mx_MTextBody {
+    padding: 3px 7px 2px;
+    min-width: 0;
+}
+
+/* Ensure narrow text bubbles wrap words cleanly instead of collapsing to 1 letter wide */
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_MTextBody,
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_EventTile_body {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: break-word;
+    word-break: break-word;
+}
+
+/* Incoming group corners */
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"][data-self="false"].mx_EventTile_continuation:not(.mx_EventTile_info):not(.mx_EventTile_sticker) .mx_EventTile_line {
+    border-top-left-radius: var(--setka-tg-inner-radius) !important;
+}
+
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"][data-self="false"]:not(.mx_EventTile_lastInSection):not(.mx_EventTile_info):not(.mx_EventTile_sticker) .mx_EventTile_line {
+    border-bottom-left-radius: var(--setka-tg-inner-radius) !important;
+}
+
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"][data-self="false"].mx_EventTile_lastInSection:not(.mx_EventTile_info):not(.mx_EventTile_sticker) .mx_EventTile_line {
+    border-bottom-left-radius: 5px !important;
+}
+
+/* Outgoing group corners */
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"][data-self="true"].mx_EventTile_continuation:not(.mx_EventTile_info):not(.mx_EventTile_sticker) .mx_EventTile_line {
+    border-top-right-radius: var(--setka-tg-inner-radius) !important;
+}
+
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"][data-self="true"]:not(.mx_EventTile_lastInSection):not(.mx_EventTile_info):not(.mx_EventTile_sticker) .mx_EventTile_line {
+    border-bottom-right-radius: var(--setka-tg-inner-radius) !important;
+}
+
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"][data-self="true"].mx_EventTile_lastInSection:not(.mx_EventTile_info):not(.mx_EventTile_sticker) .mx_EventTile_line {
+    border-bottom-right-radius: 5px !important;
+}
+
+/* Sender name inside top of incoming group bubble */
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"][data-self="false"] .mx_EventTile_line > .mx_DisambiguatedProfile {
+    display: block;
+    position: static;
+    top: auto;
+    left: auto;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.25;
+    margin-bottom: 1px;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"][data-self="false"] .mx_EventTile_line.mx_EventTile_mediaLine:not(.mx_EventTile_setkaFileOrAudio) > .mx_DisambiguatedProfile {
+    padding: 3px 6px 0;
+}
+
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"][data-self="false"] .mx_EventTile_line > .mx_DisambiguatedProfile .mx_DisambiguatedProfile_mxid {
+    color: var(--setka-bubble-text-secondary);
+    font-weight: 400;
+    font-size: 11px;
+}
+
+/* 4. Inline timestamp + checkmarks (.mx_SetkaBubbleMeta) */
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_SetkaBubbleMeta {
+    position: absolute;
+    right: 9px;
+    bottom: 5px;
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    line-height: 1;
+    user-select: none;
+    color: var(--setka-bubble-text-secondary, rgb(255 255 255 / 66%));
+}
+
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_SetkaBubbleMeta .mx_MessageTimestamp {
+    position: static !important;
+    inset: auto !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    font-size: 11px !important;
+    line-height: 1.15 !important;
+    color: inherit !important;
+    opacity: 0.88;
+}
+
+/* Reserve inline space ONLY on the last line of text messages for time + checks */
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"]:not(.mx_EventTile_info):not(.mx_EventTile_sticker) .mx_EventTile_line:not(.mx_EventTile_mediaLine):not(.mx_EventTile_setkaEdited):not(.mx_EventTile_setkaBotButtons) .mx_MTextBody .mx_EventTile_body::after {
+    content: "";
+    display: inline-block;
+    width: 48px;
+    height: 1px;
+    vertical-align: bottom;
+}
+
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"][data-self="true"]:not(.mx_EventTile_info):not(.mx_EventTile_sticker) .mx_EventTile_line:not(.mx_EventTile_mediaLine):not(.mx_EventTile_setkaEdited):not(.mx_EventTile_setkaBotButtons) .mx_MTextBody .mx_EventTile_body::after {
+    width: 68px;
+}
+
+/* Edited messages wrap [data-textual-body-annotation-wrapper] in flex; put spacer AFTER "(edited)" so it never collides with time + checkmarks */
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_EventTile_line.mx_EventTile_setkaEdited [data-textual-body-annotation-wrapper] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 6px;
+}
+
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_EventTile_line.mx_EventTile_setkaEdited [data-textual-body-annotation-wrapper]::after {
+    content: "";
+    display: inline-block;
+    width: 50px;
+    height: 1px;
+    flex: 0 0 auto;
+}
+
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"][data-self="true"] .mx_EventTile_line.mx_EventTile_setkaEdited [data-textual-body-annotation-wrapper]::after {
+    width: 72px;
+}
+
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] [data-textual-body-edited-marker] {
+    margin-inline-start: 0 !important;
+    font-size: 11px !important;
+    opacity: 0.72;
+    color: var(--setka-bubble-text-secondary) !important;
+}
+
+/* When bot buttons or files/audio/calls are present, keep meta cleanly in-flow at bottom-right */
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_EventTile_line.mx_EventTile_setkaBotButtons .mx_SetkaBubbleMeta,
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_EventTile_line.mx_EventTile_setkaFileOrAudio .mx_SetkaBubbleMeta,
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_EventTile_line.mx_EventTile_setkaCall .mx_SetkaBubbleMeta {
+    position: static;
+    align-self: flex-end;
+    margin-top: 2px;
+}
+
+/* Media / Sticker / Video-note floating pill meta */
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"].mx_EventTile_sticker .mx_EventTile_line,
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_EventTile_line.mx_EventTile_setkaVideoNote {
+    position: relative;
+    width: fit-content !important;
+}
+
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_EventTile_line.mx_EventTile_setkaMediaOnly .mx_SetkaBubbleMeta,
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"].mx_EventTile_sticker .mx_SetkaBubbleMeta,
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_EventTile_line.mx_EventTile_setkaVideoNote .mx_SetkaBubbleMeta {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgb(0 0 0 / 54%);
+    color: rgb(255 255 255 / 95%);
+}
+
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_EventTile_line.mx_EventTile_mediaLine.mx_EventTile_setkaHasCaption .mx_SetkaBubbleMeta {
+    position: static;
+    align-self: flex-end;
+    margin-top: 1px;
+    padding: 0 6px 3px;
+}
+
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_EventTile_line.mx_EventTile_mediaLine .mx_MediaBody {
+    padding-right: 0 !important;
+}
+
+/* 5. Checkmarks styling */
+html[data-setka-client="true"] .mx_SetkaChecks {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    line-height: 1;
+}
+
+html[data-setka-client="true"] .mx_SetkaChecks_sent,
+html[data-setka-client="true"] .mx_SetkaChecks_sending {
+    color: currentColor;
+    opacity: 0.85;
+}
+
+html[data-setka-client="true"] .mx_SetkaChecks_read {
+    color: color-mix(in srgb, var(--setka-accent-user, #38bdf8) 55%, #7dd3fc);
+}
+
+html[data-setka-client="true"][data-setka-theme-tone="light"] .mx_SetkaChecks_read {
+    color: color-mix(in srgb, var(--setka-accent-user, #0284c7) 75%, #0ea5e9);
+}
+
+html[data-setka-client="true"] .mx_EventTile_line.mx_EventTile_setkaMediaOnly .mx_SetkaChecks_read,
+html[data-setka-client="true"] .mx_EventTile_sticker .mx_SetkaChecks_read,
+html[data-setka-client="true"] .mx_EventTile_line.mx_EventTile_setkaVideoNote .mx_SetkaChecks_read {
+    color: #8ce0ff;
+}
+
+html[data-setka-client="true"] .mx_SetkaChecks_failed {
+    color: #ff6b6b;
+}
+
+/* 6. Telegram-style Call Bubbles */
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_EventTile_line.mx_EventTile_setkaCall {
+    min-width: min(224px, 78vw);
+    max-width: min(340px, 80vw);
+    padding: 10px 12px 8px !important;
+}
+
+html[data-setka-client="true"] .mx_EventTile .mx_SetkaCallTile {
+    display: flex !important;
+    align-items: center;
+    gap: 11px;
+    width: 100% !important;
+    color: inherit;
+}
+
+html[data-setka-client="true"] .mx_SetkaCallTile_icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 14%);
+    color: var(--setka-bubble-text, #fff);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+}
+
+html[data-setka-client="true"][data-setka-theme-tone="light"] .mx_SetkaCallTile_icon {
+    background: rgb(0 0 0 / 8%);
+}
+
+html[data-setka-client="true"] .mx_SetkaCallTile[data-live] .mx_SetkaCallTile_icon {
+    background: #23a559;
+    color: #fff;
+    box-shadow: 0 4px 14px rgb(35 165 89 / 35%);
+}
+
+html[data-setka-client="true"] .mx_SetkaCallTile_body {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+html[data-setka-client="true"] .mx_SetkaCallTile_title {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--setka-bubble-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+html[data-setka-client="true"] .mx_SetkaCallTile_sub {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 0;
+    font-size: 12px;
+    line-height: 1.25;
+    color: var(--setka-bubble-text-secondary);
+}
+
+html[data-setka-client="true"] .mx_SetkaCallTile[data-live] .mx_SetkaCallTile_sub {
+    color: #3ddc84;
+    font-weight: 500;
+}
+
+html[data-setka-client="true"] .mx_SetkaCallTile_liveDot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #3ddc84;
+    animation: mx_SetkaCallDotPulse 1.6s ease-in-out infinite;
+}
+
+@keyframes mx_SetkaCallDotPulse {
+    0%,
+    100% {
+        opacity: 1;
+    }
+
+    50% {
+        opacity: 0.4;
+    }
+}
+
+html[data-setka-client="true"] .mx_SetkaCallTile[data-self="true"] .mx_SetkaCallTile_arrow {
+    color: #4ade80;
+}
+
+html[data-setka-client="true"] .mx_SetkaCallTile:not([data-self="true"]) .mx_SetkaCallTile_arrow {
+    color: color-mix(in srgb, var(--setka-accent-user, #38bdf8) 70%, white);
+}
+
+html[data-setka-client="true"] .mx_EventTile .mx_SetkaCallTile_join {
+    flex: none;
+    padding: 6px 13px;
+    border-radius: 999px;
+    background: #23a559;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+    transition: background-color 140ms ease, transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html[data-setka-client="true"] .mx_EventTile .mx_SetkaCallTile_join:hover {
+    background: #1d8f4b;
+}
+
+html[data-setka-client="true"] .mx_EventTile .mx_SetkaCallTile_join:active {
+    transform: scale(0.95);
+}
+
+/* Legacy / Element call cards also lose left-gutter padding and match Telegram proportions */
+html[data-setka-client="true"] .mx_EventTile_leftAlignedBubble .mx_LegacyCallEvent_wrapper,
+html[data-setka-client="true"] .mx_EventTile_leftAlignedBubble .mx_CallEvent_wrapper {
+    padding-left: 0 !important;
+}
+
+/* 7. Reactions hugging bubbles */
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_EventTile_footer {
+    margin: 3px 0 2px !important;
+    margin-inline: 0 !important;
+}
+
+/* 8. Responsive gutters & bubble width on narrow windows / open RightPanel / call tray */
+@container roomview (max-width: 560px) {
+    html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"]:not(.mx_EventTile_info) {
+        --EventTile_bubble-margin-inline-start: 38px;
+        --EventTile_bubble-margin-inline-end: 8px;
+    }
+
+    html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"].mx_EventTile_noSender[data-self="false"]:not(.mx_EventTile_info) {
+        --EventTile_bubble-margin-inline-start: 8px;
+        --EventTile_bubble-margin-inline-end: 18px;
+    }
+
+    html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"][data-self="true"]:not(.mx_EventTile_info) {
+        --EventTile_bubble-margin-inline-start: 18px;
+        --EventTile_bubble-margin-inline-end: 8px;
+    }
+
+    html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"]:not(.mx_EventTile_info):not(.mx_EventTile_sticker):not(.mx_EventTile_setkaVideoNote) .mx_EventTile_line {
+        --EventBubbleTile_line-max-width: min(86%, 480px);
+    }
+
+    html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_EventTile_line.mx_EventTile_mediaLine {
+        max-width: min(86%, 300px);
+    }
+}
+
+@media (max-width: 700px) {
+    html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"]:not(.mx_EventTile_info) {
+        --EventTile_bubble-margin-inline-start: 38px;
+        --EventTile_bubble-margin-inline-end: 8px;
+    }
+
+    html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"].mx_EventTile_noSender[data-self="false"]:not(.mx_EventTile_info),
+    html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"][data-self="true"]:not(.mx_EventTile_info) {
+        --EventTile_bubble-margin-inline-start: 10px;
+        --EventTile_bubble-margin-inline-end: 10px;
+    }
+
+    html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"]:not(.mx_EventTile_info):not(.mx_EventTile_sticker):not(.mx_EventTile_setkaVideoNote) .mx_EventTile_line {
+        --EventBubbleTile_line-max-width: 88%;
+    }
+}
+
+/* 9. Live message entrance animations (inner .mx_EventTile_line only -> zero scroll jump or CLS) */
+@keyframes mx_SetkaMsgInSelf {
+    from {
+        opacity: 0;
+        transform: translate3d(0, 14px, 0) scale(0.965);
+    }
+
+    to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+}
+
+@keyframes mx_SetkaMsgInOther {
+    from {
+        opacity: 0;
+        transform: translate3d(-8px, 10px, 0) scale(0.97);
+    }
+
+    to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+}
+
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"][data-setka-enter="true"][data-self="true"] .mx_EventTile_line {
+    transform-origin: bottom right;
+    animation: mx_SetkaMsgInSelf 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"][data-setka-enter="true"][data-self="false"] .mx_EventTile_line {
+    transform-origin: bottom left;
+    animation: mx_SetkaMsgInOther 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Live composer reply bar & action bar transitions */
+html[data-setka-client="true"] .mx_ReplyPreview {
+    animation: mx_SetkaMsgInSelf 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html[data-setka-client="true"] .mx_MessageActionBar {
+    transition: opacity 120ms ease, transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html[data-setka-client="true"] .mx_RoomView_jumpToBottom {
+    transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease;
+}

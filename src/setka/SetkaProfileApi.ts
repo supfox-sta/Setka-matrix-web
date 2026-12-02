@@ -21,7 +21,42 @@ export type SetkaProfileUpdate = Partial<Record<keyof SetkaProfile, string | boo
 
 const EMPTY_PROFILE: SetkaProfile = {};
 const profileCache = new Map<string, SetkaProfile>();
-const profileMissCache = new Set<string>();
+const profileMissCache = new Map<string, number>();
+const profileInFlight = new Map<string, Promise<SetkaProfile>>();
+const PROFILE_MISS_TTL_MS = 5 * 60_000;
+const PROFILE_MISS_STORAGE_KEY = "setka.profile.misses.v1";
+
+function loadPersistedMisses(): void {
+    try {
+        const raw = window.sessionStorage?.getItem(PROFILE_MISS_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw) as Record<string, number>;
+        const now = Date.now();
+        for (const [k, ts] of Object.entries(parsed)) {
+            if (typeof ts === "number" && now - ts < PROFILE_MISS_TTL_MS) {
+                profileMissCache.set(k, ts);
+            }
+        }
+    } catch {
+        // Ignore storage errors.
+    }
+}
+
+function persistMiss(userId: string, ts: number): void {
+    profileMissCache.set(userId, ts);
+    try {
+        const obj: Record<string, number> = {};
+        const now = Date.now();
+        for (const [k, v] of profileMissCache.entries()) {
+            if (now - v < PROFILE_MISS_TTL_MS) obj[k] = v;
+        }
+        window.sessionStorage?.setItem(PROFILE_MISS_STORAGE_KEY, JSON.stringify(obj));
+    } catch {
+        // Ignore storage quota errors.
+    }
+}
+
+loadPersistedMisses();
 
 export const SETKA_STOCK_EMOJI_PACK_ID = "__setka_stock_emoji__";
 
@@ -39,11 +74,7 @@ function profileCandidatePaths(userId: string, isSelf: boolean): string[] {
     if (isSelf) {
         return [`/setka/users/${encoded}/profile`, `/user/${encoded}/setka_profile`];
     }
-    return [
-        `/setka/users/${encoded}/profile`,
-        `/profile/${encoded}/setka_profile`,
-        `/profile/${userId}/setka_profile`,
-    ];
+    return [`/setka/users/${encoded}/profile`];
 }
 
 function pickBool(payload: Record<string, unknown>, key: string): boolean | undefined {
@@ -109,46 +140,59 @@ export async function fetchSetkaProfile(
 
     const isSelf = client.getUserId() === userId;
 
-    if (profileMissCache.has(userId)) {
-        return { ...EMPTY_PROFILE };
-    }
-
     const cached = profileCache.get(userId);
     if (cached && hasUsefulSetkaProfile(cached)) {
         return { ...cached };
     }
 
-    const paths = profileCandidatePaths(userId, isSelf);
-    let lastProfile: SetkaProfile = { ...EMPTY_PROFILE };
-    let saw404 = false;
+    const missedAt = profileMissCache.get(userId);
+    if (missedAt && Date.now() - missedAt < PROFILE_MISS_TTL_MS) {
+        return { ...EMPTY_PROFILE };
+    }
 
-    for (const path of paths) {
-        try {
-            const data = await setkaAuthedRequest<unknown>(client, Method.Get, path);
-            const profile = parseSetkaProfileResponse(data);
-            lastProfile = profile;
-            if (hasUsefulSetkaProfile(profile)) {
-                profileCache.set(userId, profile);
-                profileMissCache.delete(userId);
-                return { ...profile };
+    const pending = profileInFlight.get(userId);
+    if (pending) {
+        return pending.then((p) => ({ ...p }));
+    }
+
+    const task = (async (): Promise<SetkaProfile> => {
+        const paths = profileCandidatePaths(userId, isSelf);
+        let lastProfile: SetkaProfile = { ...EMPTY_PROFILE };
+        let saw404 = false;
+
+        for (const path of paths) {
+            try {
+                const data = await setkaAuthedRequest<unknown>(client, Method.Get, path);
+                const profile = parseSetkaProfileResponse(data);
+                lastProfile = profile;
+                if (hasUsefulSetkaProfile(profile)) {
+                    profileCache.set(userId, profile);
+                    profileMissCache.delete(userId);
+                    return { ...profile };
+                }
+            } catch (error) {
+                if (error instanceof MatrixError && (error.httpStatus === 404 || error.httpStatus === 403)) {
+                    saw404 = true;
+                    continue;
+                }
+                if (isRecoverableAuthError(error)) {
+                    continue;
+                }
+                throw error;
             }
-        } catch (error) {
-            if (error instanceof MatrixError && (error.httpStatus === 404 || error.httpStatus === 403)) {
-                saw404 = true;
-                continue;
-            }
-            if (isRecoverableAuthError(error)) {
-                continue;
-            }
-            throw error;
         }
-    }
 
-    profileCache.set(userId, lastProfile);
-    if (saw404 && !hasUsefulSetkaProfile(lastProfile)) {
-        profileMissCache.add(userId);
-    }
-    return { ...lastProfile };
+        profileCache.set(userId, lastProfile);
+        if (saw404 && !hasUsefulSetkaProfile(lastProfile)) {
+            persistMiss(userId, Date.now());
+        }
+        return { ...lastProfile };
+    })().finally(() => {
+        profileInFlight.delete(userId);
+    });
+
+    profileInFlight.set(userId, task);
+    return task;
 }
 
 export async function saveSetkaProfile(

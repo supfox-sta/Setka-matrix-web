@@ -197,6 +197,15 @@ export function ImageBodyFactory({
 
     useEffect(() => {
         if (shouldFallbackToFileBody) return;
+        const img = imageRef.current;
+        if (img) {
+            img.decoding = "async";
+            img.loading = "lazy";
+        }
+    });
+
+    useEffect(() => {
+        if (shouldFallbackToFileBody) return;
         vm.loadInitialMediaIfVisible();
     }, [shouldFallbackToFileBody, vm]);
 

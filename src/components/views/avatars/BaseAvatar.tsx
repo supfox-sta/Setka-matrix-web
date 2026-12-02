@@ -9,7 +9,17 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only OR LicenseRef-Element-Com
 Please see LICENSE files in the repository root for full details.
 */
 
-import React, { type AriaRole, type JSX, type Ref, useCallback, useContext, useEffect, useState } from "react";
+import React, {
+    type AriaRole,
+    type JSX,
+    type Ref,
+    useCallback,
+    useContext,
+    useEffect,
+    useLayoutEffect,
+    useRef,
+    useState,
+} from "react";
 import classNames from "classnames";
 import { ClientEvent, type SyncState } from "matrix-js-sdk/src/matrix";
 import { Avatar } from "@vector-im/compound-web";
@@ -20,6 +30,7 @@ import MatrixClientContext from "../../../contexts/MatrixClientContext";
 import { useTypedEventEmitter } from "../../../hooks/useEventEmitter";
 import { _t } from "../../../languageHandler";
 import { useScopedRoomContext } from "../../../contexts/ScopedRoomContext.tsx";
+import { getCachedAuthedAvatarUrl, resolveAuthedAvatarFallbackUrl } from "../../../setka/setkaAuthedAvatarCache";
 
 interface IProps {
     name?: React.ComponentProps<typeof Avatar>["name"]; // The name (first initial used as default)
@@ -63,28 +74,45 @@ const useImageUrl = ({ url, urls }: { url?: string | null; urls?: string[] }): [
 
     const [imageUrls, setUrls] = useState<string[]>(calculateUrls(url, urls, lowBandwidth));
     const [urlsIndex, setIndex] = useState<number>(0);
+    const [authedFallbackUrl, setAuthedFallbackUrl] = useState<string | null>(null);
+    const cli = useContext(MatrixClientContext);
+
+    const activeCandidate = imageUrls[urlsIndex];
+    const cachedAuthed = getCachedAuthedAvatarUrl(activeCandidate);
 
     const onError = useCallback(() => {
+        const currentUrl = imageUrls[urlsIndex];
+        if (cli && currentUrl) {
+            void resolveAuthedAvatarFallbackUrl(cli, currentUrl).then((resolved) => {
+                if (resolved) {
+                    setAuthedFallbackUrl(resolved);
+                } else {
+                    setIndex((i) => i + 1);
+                }
+            });
+            return;
+        }
         setIndex((i) => i + 1); // try the next one
-    }, []);
+    }, [cli, imageUrls, urlsIndex]);
 
     useEffect(() => {
         setUrls(calculateUrls(url, urls, lowBandwidth));
         setIndex(0);
+        setAuthedFallbackUrl(null);
     }, [url, JSON.stringify(urls)]); // eslint-disable-line react-hooks/exhaustive-deps
 
-    const cli = useContext(MatrixClientContext);
     const onClientSync = useCallback((syncState: SyncState, prevState: SyncState | null) => {
         // Consider the client reconnected if there is no error with syncing.
         // This means the state could be RECONNECTING, SYNCING, PREPARED or CATCHUP.
         const reconnected = syncState !== "ERROR" && prevState !== syncState;
         if (reconnected) {
             setIndex(0);
+            setAuthedFallbackUrl(null);
         }
     }, []);
     useTypedEventEmitter(cli, ClientEvent.Sync, onClientSync);
 
-    const imageUrl = imageUrls[urlsIndex];
+    const imageUrl = authedFallbackUrl || cachedAuthed || imageUrls[urlsIndex];
     return [imageUrl, onError];
 };
 
@@ -105,6 +133,29 @@ const BaseAvatar = (props: IProps): JSX.Element => {
     } = props;
 
     const [imageUrl, onError] = useImageUrl({ url, urls });
+    const innerRef = useRef<HTMLElement | null>(null);
+
+    const setMergedRef = useCallback(
+        (node: HTMLElement | null) => {
+            innerRef.current = node;
+            if (typeof ref === "function") {
+                ref(node);
+            } else if (ref && "current" in ref) {
+                (ref as React.MutableRefObject<HTMLElement | null>).current = node;
+            }
+        },
+        [ref],
+    );
+
+    // Compound's <Avatar> hardcodes loading="lazy", which frequently stalls inside
+    // virtualized + overflow:hidden containers such as LeftPanel.
+    useLayoutEffect(() => {
+        const img = innerRef.current?.querySelector("img");
+        if (img) {
+            if (img.loading === "lazy") img.loading = "eager";
+            img.decoding = "async";
+        }
+    }, [imageUrl]);
 
     const extraProps: Partial<React.ComponentProps<typeof Avatar>> = {};
 
@@ -120,7 +171,7 @@ const BaseAvatar = (props: IProps): JSX.Element => {
 
     return (
         <Avatar
-            ref={ref}
+            ref={setMergedRef}
             src={imageUrl}
             id={idName ?? ""}
             name={name ?? ""}

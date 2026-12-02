@@ -282,6 +282,8 @@ export default class MessagePanel extends React.Component<IProps, IState> {
 
     private showTypingNotificationsWatcherRef?: string;
     private eventTiles: Record<string, UnwrappedEventTile> = {};
+    private readonly eventTileRefCallbacks = new Map<string, (node: UnwrappedEventTile | null) => void>();
+    private readonly mountTimestamp = Date.now();
 
     // A map to allow groupers to maintain consistent keys even if their first event is uprooted due to back-pagination.
     public grouperKeyMap = new WeakMap<MatrixEvent, string>();
@@ -678,6 +680,40 @@ export default class MessagePanel extends React.Component<IProps, IState> {
         this.readReceiptsByEvent = new Map();
         if (this.props.showReadReceipts) {
             this.readReceiptsByEvent = this.getReadReceiptsByShownEvent(events);
+
+            // Propagate "read by at least one other user" backwards so every earlier
+            // outgoing message displays Telegram-style double checkmarks (✓✓).
+            let seenOtherRead = false;
+            const room = this.props.room;
+            const joinedCount = room?.getJoinedMemberCount() ?? 0;
+            const otherMembers =
+                room && joinedCount > 0 && joinedCount <= 20
+                    ? room.getJoinedMembers().filter((m) => m.userId !== userId)
+                    : [];
+
+            for (let i = events.length - 1; i >= 0; i--) {
+                const { event, shouldShow } = events[i];
+                if (!shouldShow) continue;
+                const evId = event.getId();
+                if (!evId) continue;
+
+                if (!seenOtherRead && (this.readReceiptsByEvent.get(evId)?.length ?? 0) > 0) {
+                    seenOtherRead = true;
+                }
+
+                if (!seenOtherRead && !event.status && event.getSender() === userId && room && otherMembers.length > 0) {
+                    for (const member of otherMembers) {
+                        if (room.hasUserReadEvent(member.userId, evId)) {
+                            seenOtherRead = true;
+                            break;
+                        }
+                    }
+                }
+
+                if (seenOtherRead && !event.status && event.getSender() === userId) {
+                    events[i].isReadByOthers = true;
+                }
+            }
         }
 
         let grouper: BaseGrouper | null = null;
@@ -808,12 +844,14 @@ export default class MessagePanel extends React.Component<IProps, IState> {
         const readReceipts = this.readReceiptsByEvent.get(eventId);
 
         const callEventGrouper = this.props.callEventGroupers.get(mxEv.getContent().call_id);
+        const animateEntrance = Boolean(mxEv.status) || mxEv.getTs() > this.mountTimestamp;
+
         // use txnId as key if available so that we don't remount during sending
         ret.push(
             <EventTile
                 key={mxEv.getTxnId() || eventId}
                 as="li"
-                ref={this.collectEventTile.bind(this, eventId)}
+                ref={this.getEventTileRef(eventId)}
                 alwaysShowTimestamps={this.props.alwaysShowTimestamps}
                 mxEvent={mxEv}
                 continuation={continuation}
@@ -823,6 +861,8 @@ export default class MessagePanel extends React.Component<IProps, IState> {
                 resizeObserver={this.resizeObserver}
                 readReceipts={readReceipts}
                 readReceiptMap={this.readReceiptMap}
+                isReadByOthers={wrappedEvent.isReadByOthers}
+                animateEntrance={animateEntrance}
                 showUrlPreview={this.props.showUrlPreview}
                 checkUnmounting={this.isUnmounting}
                 eventSendStatus={mxEv.getAssociatedStatus() ?? undefined}
@@ -918,8 +958,8 @@ export default class MessagePanel extends React.Component<IProps, IState> {
         const receiptsByUserId: Map<string, IReadReceiptForUser> = new Map();
 
         let lastShownEventId: string | undefined;
-        for (const event of this.props.events) {
-            if (this.shouldShowEvent(event)) {
+        for (const { event, shouldShow } of events) {
+            if (shouldShow) {
                 lastShownEventId = event.getId();
             }
             if (!lastShownEventId) {
@@ -969,9 +1009,22 @@ export default class MessagePanel extends React.Component<IProps, IState> {
         return receiptsByEvent;
     }
 
-    private collectEventTile = (eventId: string, node: UnwrappedEventTile): void => {
-        this.eventTiles[eventId] = node;
+    private collectEventTile = (eventId: string, node: UnwrappedEventTile | null): void => {
+        if (node) {
+            this.eventTiles[eventId] = node;
+        } else {
+            delete this.eventTiles[eventId];
+        }
     };
+
+    private getEventTileRef(eventId: string): (node: UnwrappedEventTile | null) => void {
+        let cb = this.eventTileRefCallbacks.get(eventId);
+        if (!cb) {
+            cb = (node: UnwrappedEventTile | null) => this.collectEventTile(eventId, node);
+            this.eventTileRefCallbacks.set(eventId, cb);
+        }
+        return cb;
+    }
 
     // Once dynamic content in the events load, make the scrollPanel check the scroll offsets.
     public onHeightChanged = (): void => {
@@ -1105,6 +1158,7 @@ export interface WrappedEvent {
     event: MatrixEvent;
     shouldShow?: boolean;
     lastSuccessfulWeSent?: boolean;
+    isReadByOthers?: boolean;
 }
 
 // all the grouper classes that we use, ordered by priority

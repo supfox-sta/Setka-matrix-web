@@ -9,83 +9,334 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
     align-items: center;
     justify-content: center;
     min-height: 100%;
-    padding: var(--cpd-space-8x);
-    text-align: center;
+    width: 100%;
+    padding: clamp(16px, 4vw, 40px);
+    box-sizing: border-box;
+    transition: opacity 260ms ease, transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mx_SetkaSKeySplash_exiting {
+    opacity: 0;
+    transform: scale(1.03);
 }
 
 .mx_SetkaSKeySplash_stage {
     display: flex;
-    flex-direction: column;
+    flex-direction: row;
     align-items: center;
-    gap: var(--cpd-space-4x);
-    max-width: 420px;
+    justify-content: center;
+    gap: 0;
+    max-width: min(820px, 94vw);
+    padding: 28px 32px;
+    border-radius: 26px;
+    border: 1px solid rgb(255 255 255 / 14%);
+    background: rgb(20 16 38 / 64%);
+    box-shadow: 0 22px 60px rgb(0 0 0 / 34%);
+    transition: max-width 440ms cubic-bezier(0.22, 1, 0.36, 1), gap 440ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.mx_SetkaSKeySplash_stage_lifted {
-    transform: none;
+.mx_SetkaSKeySplash_stage_split {
+    gap: 32px;
+}
+
+.mx_SetkaSKeySplash_leftCol {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 14px;
+    max-width: 340px;
+    transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mx_SetkaSKeySplash_stage_split .mx_SetkaSKeySplash_leftCol {
+    align-items: flex-start;
+    text-align: left;
 }
 
 .mx_SetkaSKeySplash_avatarRing {
-    width: 96px;
-    height: 96px;
+    width: 102px;
+    height: 102px;
     border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: linear-gradient(145deg, rgb(124 92 255 / 0.35), rgb(88 56 200 / 0.28));
+    background: linear-gradient(145deg, rgb(124 92 255 / 0.45), rgb(56 189 248 / 0.25));
     box-shadow:
-        0 1px 0 rgb(255 255 255 / 18%) inset,
-        0 12px 32px rgb(52 28 120 / 28%);
-    animation: mx_SetkaSplashAvatarIn 680ms cubic-bezier(0.22, 1, 0.36, 1) both;
+        0 1px 0 rgb(255 255 255 / 22%) inset,
+        0 14px 36px rgb(52 28 120 / 36%);
+    animation: mx_SetkaSplashAvatarBounce 560ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
 .mx_SetkaSKeySplash_avatarRing .mx_BaseAvatar {
     border-radius: 50%;
-    box-shadow: 0 4px 16px rgb(0 0 0 / 18%);
+    box-shadow: 0 4px 16px rgb(0 0 0 / 24%);
 }
 
 .mx_SetkaSKeySplash_avatarPlaceholder {
-    width: 80px;
-    height: 80px;
+    width: 88px;
+    height: 88px;
     border-radius: 50%;
     background: rgb(255 255 255 / 22%);
 }
 
+.mx_SetkaSKeySplash_identity {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    animation: mx_SetkaSplashFlyUp 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mx_SetkaSKeySplash_nick {
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: #fff;
+    letter-spacing: -0.01em;
+}
+
 .mx_SetkaSKeySplash_greeting {
     margin: 0;
-    font: var(--cpd-font-heading-md-semibold);
-    color: var(--setka-surface-text, var(--cpd-color-text-primary));
-    animation: mx_SetkaSplashGreetingIn 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    font: var(--cpd-font-body-md-medium);
+    color: rgb(255 255 255 / 80%);
 }
 
 .mx_SetkaSKeySplash_stage_ready .mx_SetkaSKeySplash_greeting {
-    color: var(--cpd-color-text-success-primary);
+    color: #6ee7b7;
 }
 
-.mx_SetkaSKeySplash_spinner {
-    animation: mx_SetkaSplashGreetingIn 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+.mx_SetkaSKeySplash_tipBox {
+    margin-top: 6px;
+    padding: 9px 12px;
+    border-radius: 14px;
+    border: 1px solid rgb(255 255 255 / 12%);
+    background: rgb(255 255 255 / 7%);
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    font-size: 12.5px;
+    line-height: 1.4;
+    color: rgb(255 255 255 / 76%);
+    animation: mx_SetkaSplashTipIn 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mx_SetkaSKeySplash_tipBadge {
+    flex: none;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--setka-accent-user, #7c5cff) 65%, transparent);
+    color: #fff;
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.mx_SetkaSKeySplash_tipLink {
+    color: #93c5fd;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.mx_SetkaSKeySplash_tipLink:hover {
+    text-decoration: underline;
+}
+
+.mx_SetkaSKeySplash_rightCol {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    min-width: 270px;
+    max-width: 340px;
+    animation: mx_SetkaSplashSplitIn 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mx_SetkaSKeySplash_divider {
+    width: 1px;
+    height: 128px;
+    background: linear-gradient(to bottom, transparent, rgb(255 255 255 / 22%), transparent);
+    flex: none;
+}
+
+.mx_SetkaSKeySplash_steps {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 14px;
+    min-height: 128px;
+    text-align: left;
+    overflow: hidden;
+}
+
+.mx_SetkaSKeySplash_step {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    line-height: 1.3;
+    transition: opacity 240ms ease, transform 320ms cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+.mx_SetkaSKeySplash_step_done {
+    color: rgb(255 255 255 / 45%);
+    font-size: 13px;
+    animation: mx_SetkaSplashStepScrollUp 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mx_SetkaSKeySplash_step_active {
+    color: #ffffff;
+    font-weight: 600;
+    font-size: 15px;
+    animation: mx_SetkaSplashStepBounceIn 380ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.mx_SetkaSKeySplash_step_next {
+    color: rgb(255 255 255 / 34%);
+    font-size: 12.5px;
+}
+
+.mx_SetkaSKeySplash_stepSpinner {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    flex: none;
+    color: #fff;
+}
+
+.mx_SetkaSKeySplash_stepCheck {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    flex: none;
+    color: #4ade80;
+    font-weight: 700;
+}
+
+.mx_SetkaSKeySplash_stepDot {
+    width: 6px;
+    height: 6px;
+    margin: 0 7px;
+    border-radius: 50%;
+    background: rgb(255 255 255 / 32%);
+    flex: none;
 }
 
 .mx_SetkaSKeySplash_footer {
-    margin-top: var(--cpd-space-10x);
+    margin-top: 22px;
 }
 
-@keyframes mx_SetkaSplashAvatarIn {
+@keyframes mx_SetkaSplashAvatarBounce {
+    0% {
+        opacity: 0;
+        transform: translateY(18px) scale(0.55);
+    }
+
+    65% {
+        opacity: 1;
+        transform: translateY(-6px) scale(1.08);
+    }
+
+    100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes mx_SetkaSplashFlyUp {
     from {
         opacity: 0;
+        transform: translateY(16px);
     }
 
     to {
         opacity: 1;
+        transform: translateY(0);
     }
 }
 
-@keyframes mx_SetkaSplashGreetingIn {
+@keyframes mx_SetkaSplashSplitIn {
     from {
         opacity: 0;
+        transform: translateX(18px);
     }
 
     to {
         opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes mx_SetkaSplashStepBounceIn {
+    0% {
+        opacity: 0;
+        transform: translateY(18px);
+    }
+
+    65% {
+        opacity: 1;
+        transform: translateY(-3px);
+    }
+
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes mx_SetkaSplashStepScrollUp {
+    from {
+        opacity: 0.9;
+        transform: translateY(12px);
+    }
+
+    to {
+        opacity: 0.45;
+        transform: translateY(0);
+    }
+}
+
+@keyframes mx_SetkaSplashTipIn {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (max-width: 720px) {
+    .mx_SetkaSKeySplash_stage_split {
+        flex-direction: column;
+        gap: 20px;
+        padding: 22px 20px;
+    }
+
+    .mx_SetkaSKeySplash_stage_split .mx_SetkaSKeySplash_leftCol {
+        align-items: center;
+        text-align: center;
+    }
+
+    .mx_SetkaSKeySplash_rightCol {
+        flex-direction: column;
+        gap: 14px;
+        min-width: 0;
+        width: 100%;
+    }
+
+    .mx_SetkaSKeySplash_divider {
+        width: 100%;
+        height: 1px;
+    }
+
+    .mx_SetkaSKeySplash_steps {
+        min-height: auto;
+        width: 100%;
     }
 }

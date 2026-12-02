@@ -30,7 +30,8 @@ import {
 } from "./EventTileDerivedState";
 import { type MemberInfo } from "./DisambiguatedProfileViewModel";
 import { TimelineRenderingType } from "../../../../contexts/RoomContext";
-import { type Layout } from "../../../../settings/enums/Layout";
+import { Layout } from "../../../../settings/enums/Layout";
+import { isSetkaHomeserver } from "../../../../setka/SetkaConfig";
 import { MessageTimestampViewModel, type MessageTimestampViewModelProps } from "./timestamp/MessageTimestampViewModel";
 import {
     ThreadMessagePreviewViewModel,
@@ -138,6 +139,7 @@ export interface EventTileDerivedDisplayInput extends EventTileDisplayInput {
     isAlignedBetweenBubbles: boolean;
     isInfoMessage: boolean;
     noBubbleEvent: boolean;
+    isSetkaClient: boolean;
 }
 
 /** Interaction inputs for deriving the EventTile snapshot. */
@@ -614,6 +616,7 @@ export class EventTileViewModel extends BaseViewModel<EventTileRenderState, Even
             display: {
                 ...props.display,
                 ...displayInfo,
+                isSetkaClient: isSetkaHomeserver(dependencies.matrixClient),
             },
             sender: {
                 ...props.sender,
@@ -644,6 +647,12 @@ export class EventTileViewModel extends BaseViewModel<EventTileRenderState, Even
             hasRenderer: event.hasRenderer,
             isSeeingThroughMessageHiddenForModeration: event.isSeeingThroughMessageHiddenForModeration,
         };
+        const isSetkaBubble =
+            display.isSetkaClient &&
+            display.layout === Layout.Bubble &&
+            (display.timelineRenderingType === TimelineRenderingType.Room ||
+                display.timelineRenderingType === TimelineRenderingType.Search ||
+                display.timelineRenderingType === TimelineRenderingType.Pinned);
         const senderProfileState = getEventTileSenderProfileState({
             isRenderingNotification,
             isInfoMessage: display.isInfoMessage,
@@ -655,6 +664,10 @@ export class EventTileViewModel extends BaseViewModel<EventTileRenderState, Even
             isRoomCreate: event.isRoomCreate,
             isCallInvite: event.isCallInvite,
             isRtcNotification: event.isRtcNotification,
+            isSetkaBubble,
+            isLastInSection: display.isLastInSection,
+            isOwnEvent: footer.isOwnEvent,
+            hideSender: sender.hideSender,
         });
         const showTimestamp = getShouldShowTimestamp({
             eventTs: event.eventTs,
@@ -666,6 +679,7 @@ export class EventTileViewModel extends BaseViewModel<EventTileRenderState, Even
             focusWithin: interaction.focusWithin,
             actionBarFocused: interaction.isActionBarFocused,
             hasContextMenu: interaction.hasContextMenu,
+            isSetkaClient: display.isSetkaClient,
         });
         const timestampValue = getEventTileTimestamp({
             timelineRenderingType: display.timelineRenderingType,

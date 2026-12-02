@@ -664,7 +664,7 @@ const FitArea: FC<{ count: number; className: string; children: ReactNode }> = (
     );
 };
 
-const RING_TIMEOUT_MS = 45_000;
+const RING_TIMEOUT_MS = 60_000;
 const DECLINE_TYPES = new Set(["org.matrix.msc4310.rtc.decline", "m.rtc.decline", "m.call.reject"]);
 
 /**

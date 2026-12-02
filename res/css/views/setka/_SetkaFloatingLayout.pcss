@@ -94,11 +94,6 @@ html[data-setka-client="true"] .mx_SpacePanel {
     overflow: hidden;
 }
 
-html[data-setka-client="true"][data-setka-blur="on"] .mx_SpacePanel {
-    backdrop-filter: blur(var(--setka-blur-strength));
-    -webkit-backdrop-filter: blur(var(--setka-blur-strength));
-}
-
 /* Chat list resizable shell stays transparent; glass chrome on outerWrapper only */
 html[data-setka-client="true"] .mx_MatrixChat [data-panel].mx_LeftPanel_panel,
 html[data-setka-client="true"] .mx_MatrixChat .mx_LeftPanel_panel:first-of-type {
@@ -123,12 +118,6 @@ html[data-setka-client="true"] .mx_MatrixChat .mx_LeftPanel_panel:first-of-type 
     box-shadow: var(--setka-panel-bubble-shadow);
     overflow: hidden;
     height: 100%;
-}
-
-html[data-setka-client="true"][data-setka-blur="on"] .mx_MatrixChat [data-panel].mx_LeftPanel_panel:first-of-type .mx_LeftPanel_outerWrapper,
-html[data-setka-client="true"][data-setka-blur="on"] .mx_MatrixChat .mx_LeftPanel_panel:first-of-type .mx_LeftPanel_outerWrapper {
-    backdrop-filter: blur(var(--setka-blur-strength));
-    -webkit-backdrop-filter: blur(var(--setka-blur-strength));
 }
 
 /* Inner left panel: transparent, clipped to rounded shell */
@@ -329,8 +318,6 @@ html[data-setka-client="true"] .mx_MatrixChat .mx_Separator::before {
     border-radius: 50%;
     background: var(--setka-panel-bubble-bg);
     box-shadow: var(--setka-panel-bubble-shadow);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
     pointer-events: none;
     z-index: 1;
 }

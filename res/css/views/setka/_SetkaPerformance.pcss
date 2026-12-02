@@ -3,12 +3,25 @@ Copyright 2026 Setka Matrix
 SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
 */
 
-/* Scroll surfaces: avoid expensive backdrop-filter repaints */
+/* Remove paint containment Backdrop Roots so glass panels reliably sample the wallpaper without flashes */
+html[data-setka-client="true"] #matrixchat,
+html[data-setka-client="true"] .mx_RoomView_wrapper,
+html[data-setka-client="true"] .mx_RightPanel,
+html[data-setka-client="true"] .mx_LeftPanel {
+    contain: layout style !important;
+}
+
+/* Scroll surfaces and high-frequency items: never apply expensive backdrop-filter repaints */
 html[data-setka-client="true"] .mx_ScrollPanel,
 html[data-setka-client="true"] .mx_MessagePanel,
 html[data-setka-client="true"] .mx_RoomView_messagePanel,
 html[data-setka-client="true"] .mx_RoomListPanel,
-html[data-setka-client="true"] .mx_SetkaLeftPanel_body {
+html[data-setka-client="true"] .mx_SetkaLeftPanel_body,
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_EventTile_line,
+html[data-setka-client="true"] .mx_EventTile_info[data-layout="bubble"] .mx_EventTile_info,
+html[data-setka-client="true"] .mx_EventTile .mx_MVoiceMessageBody .mx_AudioPlayerView,
+html[data-setka-client="true"] .mx_EventTile .mx_MVoiceMessageBody .mx_RecordingPlayback,
+html[data-setka-client="true"] .mx_SetkaContactsPanel_actionBtn {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
 }

@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
 */
 
 import React, { useEffect, useMemo, useState } from "react";
-import { type MatrixClient } from "matrix-js-sdk/src/matrix";
+import { ClientEvent, SyncState, type MatrixClient } from "matrix-js-sdk/src/matrix";
 
 import { _t, getCurrentLanguage } from "../languageHandler";
 import Spinner from "../components/views/elements/Spinner";
@@ -23,7 +23,40 @@ const INTRO_MS = 4300;
 // The intro is now shown by a static overlay in index.html (instantly on open); React skips it.
 let introPlayed = true;
 
-export type SetkaSKeyPhase = "avatar" | "lift" | "working" | "ready" | "done";
+export type SetkaSKeyPhase = "avatar" | "identity" | "split" | "ready" | "done";
+
+interface StartupTip {
+    label: string;
+    href?: string;
+    linkText?: string;
+}
+
+const STARTUP_TIPS: StartupTip[] = [
+    {
+        label: "У нас есть Telegram-канал",
+        href: "https://t.me/vsetke_fun",
+        linkText: "t.me/vsetke_fun",
+    },
+    {
+        label: "Быстрый поиск по чатам и контактам — Ctrl + K",
+    },
+    {
+        label: "Медиа, стикеры и аватарки кешируются для плавного скролла без лагов",
+    },
+    {
+        label: "Настройте обои, степень размытия стекла и акценты во «Внешнем виде»",
+    },
+    {
+        label: "Сообщения и ключи шифрования надёжно защищены E2EE",
+    },
+];
+
+const STARTUP_STAGES = [
+    { id: "connect", text: "Подключение к серверу Сетка" },
+    { id: "crypto", text: "Инициализация шифрования и ключей" },
+    { id: "sync", text: "Синхронизация чатов и профилей" },
+    { id: "ui", text: "Подготовка интерфейса" },
+] as const;
 
 interface Props {
     client?: MatrixClient | null;
@@ -37,8 +70,26 @@ interface Props {
     footer?: React.ReactNode;
 }
 
+function resolveStageIndex(client: MatrixClient | null | undefined, complete: boolean): number {
+    if (complete) return 3;
+    if (!client) return 0;
+    const syncState = client.getSyncState();
+    const hasCrypto = Boolean(client.getCrypto());
+    if (syncState === SyncState.Prepared || syncState === SyncState.Syncing || syncState === SyncState.Catchup) {
+        return 3;
+    }
+    if (client.getRooms().length > 0) {
+        return 2;
+    }
+    if (hasCrypto) {
+        return 2;
+    }
+    return 1;
+}
+
 /**
- * Setka startup splash — avatar lift animation with a random greeting.
+ * Setka startup splash — bounced avatar reveal -> greeting/tips fly-in ->
+ * Discord-style two-column split with live bouncing loading stages.
  */
 const SetkaSKeySplash: React.FC<Props> = ({
     client,
@@ -55,12 +106,40 @@ const SetkaSKeySplash: React.FC<Props> = ({
     }, [matrixClient, userId]);
 
     const [i18nRevision, setI18nRevision] = useState(0);
+    const [tipIndex, setTipIndex] = useState(() => Math.floor(Math.random() * STARTUP_TIPS.length));
+    const [stageIndex, setStageIndex] = useState(() => resolveStageIndex(matrixClient, complete));
 
     useEffect(() => {
         // Re-render greetings once async locale bundles finish loading.
         const timers = [0, 120, 400].map((delay) => window.setTimeout(() => setI18nRevision((v) => v + 1), delay));
         return () => timers.forEach((id) => window.clearTimeout(id));
     }, []);
+
+    useEffect(() => {
+        const id = window.setInterval(() => {
+            setTipIndex((i) => (i + 1) % STARTUP_TIPS.length);
+        }, 3800);
+        return () => window.clearInterval(id);
+    }, []);
+
+    useEffect(() => {
+        const refreshStage = (): void => {
+            const target = resolveStageIndex(matrixClient, complete);
+            setStageIndex((prev) => Math.max(prev, target));
+        };
+        refreshStage();
+        if (matrixClient) {
+            matrixClient.on(ClientEvent.Sync, refreshStage);
+        }
+        // Advance gently if local crypto finishes before first sync event
+        const pollId = window.setInterval(refreshStage, 450);
+        return () => {
+            if (matrixClient) {
+                matrixClient.removeListener(ClientEvent.Sync, refreshStage);
+            }
+            window.clearInterval(pollId);
+        };
+    }, [matrixClient, complete]);
 
     const greeting = useMemo(
         () => pickSetkaStartupGreeting(displayName),
@@ -72,7 +151,7 @@ const SetkaSKeySplash: React.FC<Props> = ({
     const avatarMxc = liveAvatarUrl ?? cachedAvatar?.mxcUrl;
     const avatarUrl =
         avatarMxc && matrixClient
-            ? (matrixClient.mxcUrlToHttp(avatarMxc, 80, 80, "crop") ?? undefined)
+            ? (matrixClient.mxcUrlToHttp(avatarMxc, 96, 96, "crop") ?? undefined)
             : undefined;
 
     useEffect(() => {
@@ -80,6 +159,7 @@ const SetkaSKeySplash: React.FC<Props> = ({
             writeCachedSetkaAvatar(userId, liveAvatarUrl, displayName);
         }
     }, [userId, liveAvatarUrl, displayName]);
+
     const [phase, setPhase] = useState<SetkaSKeyPhase>("avatar");
     const [intro, setIntro] = useState<boolean>(() => !introPlayed);
     const [introFading, setIntroFading] = useState(false);
@@ -97,73 +177,128 @@ const SetkaSKeySplash: React.FC<Props> = ({
 
     useEffect(() => {
         if (intro) return;
-        const toLift = window.setTimeout(() => setPhase("lift"), 520);
-        const toWorking = window.setTimeout(() => setPhase("working"), 980);
+        const toIdentity = window.setTimeout(() => setPhase("identity"), 260);
+        const toSplit = window.setTimeout(() => setPhase("split"), 620);
         return () => {
-            window.clearTimeout(toLift);
-            window.clearTimeout(toWorking);
+            window.clearTimeout(toIdentity);
+            window.clearTimeout(toSplit);
         };
     }, [intro]);
 
     useEffect(() => {
         if (indeterminate || !complete || phase === "ready" || phase === "done") return;
-        if (phase !== "working") return;
+        if (phase !== "split") return;
 
+        setStageIndex(STARTUP_STAGES.length - 1);
         setPhase("ready");
-        const toDone = window.setTimeout(() => setPhase("done"), 700);
+        const toDone = window.setTimeout(() => setPhase("done"), 280);
         const finish = window.setTimeout(() => {
             markSetkaAppEnterPending();
             onFinished?.();
             if (matrixClient) void promptSetkaOtherSessions(matrixClient);
-        }, 1400);
+        }, 420);
 
         return () => {
             window.clearTimeout(toDone);
             window.clearTimeout(finish);
         };
-    }, [complete, indeterminate, onFinished, phase]);
+    }, [complete, indeterminate, onFinished, phase, matrixClient]);
 
     if (intro) {
         return (
-            <div className={"mx_SetkaSKeySplash mx_SetkaSKeySplash_intro" + (introFading ? " mx_SetkaSKeySplash_intro_fade" : "")}>
+            <div
+                className={
+                    "mx_SetkaSKeySplash mx_SetkaSKeySplash_intro" +
+                    (introFading ? " mx_SetkaSKeySplash_intro_fade" : "")
+                }
+            >
                 <img className="mx_SetkaSKeySplash_introImg" src={`${INTRO_SRC}?v=${INTRO_MS}`} alt="" draggable={false} />
             </div>
         );
     }
 
-    const showGreeting = phase !== "avatar";
-    const showSpinner = phase === "working" || phase === "ready" || indeterminate;
-    const lifted = phase !== "avatar";
+    const showIdentity = phase !== "avatar";
+    const isSplit = phase === "split" || phase === "ready" || phase === "done";
+    const activeTip = STARTUP_TIPS[tipIndex];
+    const prevStage = stageIndex > 0 ? STARTUP_STAGES[stageIndex - 1] : null;
+    const currentStage = STARTUP_STAGES[stageIndex];
+    const nextStage = stageIndex + 1 < STARTUP_STAGES.length ? STARTUP_STAGES[stageIndex + 1] : null;
 
     return (
-        <div className="mx_SetkaSKeySplash">
+        <div className={"mx_SetkaSKeySplash" + (phase === "done" ? " mx_SetkaSKeySplash_exiting" : "")}>
             <div
                 className={
                     "mx_SetkaSKeySplash_stage" +
-                    (lifted ? " mx_SetkaSKeySplash_stage_lifted" : "") +
-                    (phase === "ready" ? " mx_SetkaSKeySplash_stage_ready" : "")
+                    (isSplit ? " mx_SetkaSKeySplash_stage_split" : "") +
+                    (phase === "ready" || phase === "done" ? " mx_SetkaSKeySplash_stage_ready" : "")
                 }
             >
-                <div className="mx_SetkaSKeySplash_avatarRing">
-                    {userId ? (
-                        <BaseAvatar
-                            idName={userId}
-                            name={displayName}
-                            url={avatarUrl}
-                            size="80px"
-                        />
-                    ) : (
-                        <div className="mx_SetkaSKeySplash_avatarPlaceholder" aria-hidden />
+                <div className="mx_SetkaSKeySplash_leftCol">
+                    <div className="mx_SetkaSKeySplash_avatarRing">
+                        {userId ? (
+                            <BaseAvatar idName={userId} name={displayName} url={avatarUrl} size="88px" />
+                        ) : (
+                            <div className="mx_SetkaSKeySplash_avatarPlaceholder" aria-hidden />
+                        )}
+                    </div>
+
+                    {showIdentity && (
+                        <div className="mx_SetkaSKeySplash_identity">
+                            <div className="mx_SetkaSKeySplash_nick">{displayName}</div>
+                            <p className="mx_SetkaSKeySplash_greeting" key={greeting}>
+                                {greeting}
+                            </p>
+                            <div className="mx_SetkaSKeySplash_tipBox" key={tipIndex}>
+                                <span className="mx_SetkaSKeySplash_tipBadge">Сетка</span>
+                                <span className="mx_SetkaSKeySplash_tipText">
+                                    {activeTip.label}
+                                    {activeTip.href && (
+                                        <>
+                                            {" — "}
+                                            <a
+                                                className="mx_SetkaSKeySplash_tipLink"
+                                                href={activeTip.href}
+                                                target="_blank"
+                                                rel="noreferrer noopener"
+                                            >
+                                                {activeTip.linkText ?? activeTip.href}
+                                            </a>
+                                        </>
+                                    )}
+                                </span>
+                            </div>
+                        </div>
                     )}
                 </div>
-                {showGreeting && (
-                    <p className="mx_SetkaSKeySplash_greeting" key={greeting}>
-                        {greeting}
-                    </p>
-                )}
-                {showSpinner && (
-                    <div className="mx_SetkaSKeySplash_spinner">
-                        <Spinner />
+
+                {isSplit && (
+                    <div className="mx_SetkaSKeySplash_rightCol" aria-live="polite">
+                        <div className="mx_SetkaSKeySplash_divider" aria-hidden />
+                        <div className="mx_SetkaSKeySplash_steps">
+                            {prevStage && (
+                                <div className="mx_SetkaSKeySplash_step mx_SetkaSKeySplash_step_done" key={`done-${prevStage.id}`}>
+                                    <span className="mx_SetkaSKeySplash_stepCheck" aria-hidden>
+                                        ✓
+                                    </span>
+                                    <span>{prevStage.text}</span>
+                                </div>
+                            )}
+                            <div
+                                className="mx_SetkaSKeySplash_step mx_SetkaSKeySplash_step_active"
+                                key={`active-${currentStage.id}`}
+                            >
+                                <span className="mx_SetkaSKeySplash_stepSpinner" aria-hidden>
+                                    <Spinner size={18} />
+                                </span>
+                                <span>{currentStage.text}</span>
+                            </div>
+                            {nextStage && (
+                                <div className="mx_SetkaSKeySplash_step mx_SetkaSKeySplash_step_next" key={`next-${nextStage.id}`}>
+                                    <span className="mx_SetkaSKeySplash_stepDot" aria-hidden />
+                                    <span>{nextStage.text}</span>
+                                </div>
+                            )}
+                        </div>
                     </div>
                 )}
             </div>

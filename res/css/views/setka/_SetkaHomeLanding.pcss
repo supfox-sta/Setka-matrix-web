@@ -17,22 +17,8 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
     position: absolute;
     inset: 10% 15%;
     border-radius: 50%;
-    background: radial-gradient(circle, rgb(229 57 53 / 28%), transparent 68%);
-    filter: blur(48px);
+    background: radial-gradient(circle, rgb(229 57 53 / 22%), transparent 68%);
     pointer-events: none;
-    animation: mx_SetkaHomeGlow 6s ease-in-out infinite alternate;
-}
-
-@keyframes mx_SetkaHomeGlow {
-    from {
-        transform: scale(0.92) translateY(4%);
-        opacity: 0.7;
-    }
-
-    to {
-        transform: scale(1.08) translateY(-4%);
-        opacity: 1;
-    }
 }
 
 .mx_SetkaHomeLanding_card {
@@ -46,10 +32,8 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
     box-shadow:
         0 24px 60px rgb(20 10 48 / 28%),
         inset 0 1px 0 rgb(255 255 255 / 18%);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
     text-align: center;
-    animation: mx_SetkaHomeCardIn 520ms cubic-bezier(0.22, 1, 0.36, 1);
+    animation: mx_SetkaHomeCardIn 360ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @keyframes mx_SetkaHomeCardIn {

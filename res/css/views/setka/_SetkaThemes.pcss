@@ -65,7 +65,7 @@ html[data-setka-client="true"][data-setka-glass="off"] {
     --setka-bubble-out-bg: color-mix(in srgb, var(--setka-accent-user, #e53935) 16%, rgb(44 42 54));
 }
 
-/* Room chrome uses theme-aware glass */
+/* Room chrome uses theme-aware glass (blur controlled centrally in _SetkaBlur.pcss) */
 html[data-setka-client="true"] .mx_RoomHeader,
 html[data-setka-client="true"] .mx_PinnedMessageBanner,
 html[data-setka-client="true"] .mx_MessageComposer_wrapper {
@@ -73,8 +73,6 @@ html[data-setka-client="true"] .mx_MessageComposer_wrapper {
     color: var(--setka-surface-text);
     border-color: var(--setka-surface-border) !important;
     box-shadow: var(--setka-surface-shadow);
-    backdrop-filter: blur(var(--setka-blur-strength, 10px));
-    -webkit-backdrop-filter: blur(var(--setka-blur-strength, 10px));
 }
 
 html[data-setka-client="true"] .mx_RoomHeader *,

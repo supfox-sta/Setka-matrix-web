@@ -58,11 +58,14 @@ import { type ViewRoomPayload } from "../../dispatcher/payloads/ViewRoomPayload"
 import { getKeyBindingsManager } from "../../KeyBindingsManager";
 import { KeyBindingAction } from "../../accessibility/KeyboardShortcuts";
 import { haveRendererForEvent } from "../../events/EventTileFactory";
+import { isSetkaHomeserver } from "../../setka/SetkaConfig";
 
 // These pagination sizes are higher than they may possibly need be
 // once https://github.com/matrix-org/matrix-spec-proposals/pull/3874 lands
 const PAGINATE_SIZE = 50;
 const INITIAL_SIZE = 30;
+const SETKA_PAGINATE_SIZE = 24;
+const SETKA_INITIAL_SIZE = 14;
 const READ_RECEIPT_INTERVAL_MS = 500;
 
 const READ_MARKER_DEBOUNCE_MS = 100;
@@ -252,6 +255,9 @@ class TimelinePanel extends React.Component<IProps, IState> {
     private callEventGroupers = new Map<string, LegacyCallEventGrouper>();
     private initialReadMarkerId: string | null = null;
     private syncImpliesForwardPaginating: boolean;
+    private decryptRefreshRaf: number | null = null;
+    private receiptRefreshRaf: number | null = null;
+    private pendingDecryptedGroupersUpdate = false;
 
     public constructor(props: IProps, context: React.ContextType<typeof RoomContext>) {
         super(props, context);
@@ -376,6 +382,14 @@ class TimelinePanel extends React.Component<IProps, IState> {
         if (this.readMarkerActivityTimer) {
             this.readMarkerActivityTimer.abort();
             this.readMarkerActivityTimer = null;
+        }
+        if (this.decryptRefreshRaf !== null) {
+            cancelAnimationFrame(this.decryptRefreshRaf);
+            this.decryptRefreshRaf = null;
+        }
+        if (this.receiptRefreshRaf !== null) {
+            cancelAnimationFrame(this.receiptRefreshRaf);
+            this.receiptRefreshRaf = null;
         }
 
         dis.unregister(this.dispatcherRef);
@@ -578,7 +592,10 @@ class TimelinePanel extends React.Component<IProps, IState> {
         debuglog("Initiating paginate; backwards:" + backwards);
         this.setState({ [paginatingKey]: true } as Pick<IState, PaginatingKey>);
 
-        return this.onPaginationRequest(this.timelineWindow, dir, PAGINATE_SIZE).then(async (r) => {
+        const pageSize = isSetkaHomeserver(this.props.timelineSet.room?.client ?? MatrixClientPeg.get())
+            ? SETKA_PAGINATE_SIZE
+            : PAGINATE_SIZE;
+        return this.onPaginationRequest(this.timelineWindow, dir, pageSize).then(async (r) => {
             if (this.unmounted) {
                 return false;
             }
@@ -861,7 +878,13 @@ class TimelinePanel extends React.Component<IProps, IState> {
         // ignore events for other rooms
         if (room !== this.props.timelineSet.room) return;
 
-        this.forceUpdate();
+        if (this.receiptRefreshRaf !== null) return;
+        this.receiptRefreshRaf = requestAnimationFrame(() => {
+            this.receiptRefreshRaf = null;
+            if (!this.unmounted) {
+                this.forceUpdate();
+            }
+        });
     };
 
     private onLocalEchoUpdated = (ev: MatrixEvent, room: Room, oldEventId?: string): void => {
@@ -900,14 +923,19 @@ class TimelinePanel extends React.Component<IProps, IState> {
 
         if (!this.state.events.includes(ev)) return;
 
-        // Need to update as we don't display event tiles for events that
-        // haven't yet been decrypted. The event will have just been updated
-        // in place so we just need to re-render.
-        // TODO: We should restrict this to only events in our timeline,
-        // but possibly the event tile itself should just update when this
-        // happens to save us re-rendering the whole timeline.
-        this.buildLegacyCallEventGroupers(this.state.events);
-        this.forceUpdate();
+        // Batch per-event decryption updates to one frame so fast scrolling / pagination
+        // through encrypted rooms does not trigger N consecutive full-timeline re-renders.
+        this.pendingDecryptedGroupersUpdate = true;
+        if (this.decryptRefreshRaf !== null) return;
+        this.decryptRefreshRaf = requestAnimationFrame(() => {
+            this.decryptRefreshRaf = null;
+            if (this.unmounted) return;
+            if (this.pendingDecryptedGroupersUpdate) {
+                this.pendingDecryptedGroupersUpdate = false;
+                this.buildLegacyCallEventGroupers(this.state.events);
+            }
+            this.forceUpdate();
+        });
     };
 
     private onSync = (clientSyncState: SyncState, prevState: SyncState | null, data?: object): void => {
@@ -1557,19 +1585,23 @@ class TimelinePanel extends React.Component<IProps, IState> {
         // quite slow. So we detect that situation and shortcut straight to
         // calling _reloadEvents and updating the state.
 
+        const initialSize = isSetkaHomeserver(this.props.timelineSet.room?.client ?? MatrixClientPeg.get())
+            ? SETKA_INITIAL_SIZE
+            : INITIAL_SIZE;
+
         // This is a hot-path optimization by skipping a promise tick
         // by repeating a no-op sync branch in
         // TimelineSet.getTimelineForEvent & MatrixClient.getEventTimeline
         if (this.props.timelineSet.getTimelineForEvent(eventId)) {
             // if we've got an eventId, and the timeline exists, we can skip
             // the promise tick.
-            this.timelineWindow.load(eventId, INITIAL_SIZE);
+            this.timelineWindow.load(eventId, initialSize);
             // in this branch this method will happen in sync time
             onLoaded();
             return;
         }
 
-        const prom = this.timelineWindow.load(eventId, INITIAL_SIZE);
+        const prom = this.timelineWindow.load(eventId, initialSize);
         this.buildLegacyCallEventGroupers();
         this.setState({
             events: [],
@@ -1607,7 +1639,10 @@ class TimelinePanel extends React.Component<IProps, IState> {
         // We want the last event to be decrypted first
         const client = MatrixClientPeg.safeGet();
         for (let i = events.length - 1; i >= 0; --i) {
-            client.decryptEventIfNeeded(events[i]);
+            const ev = events[i];
+            if (ev.isEncrypted() && ev.shouldAttemptDecryption()) {
+                client.decryptEventIfNeeded(ev);
+            }
         }
 
         // Hold onto the live events separately. The read receipt and read marker

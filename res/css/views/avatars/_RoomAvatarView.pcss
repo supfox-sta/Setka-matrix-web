@@ -21,12 +21,18 @@
         pointer-events: none;
     }
 
-    .mx_RoomAvatarView_RoomAvatar_icon {
-        mask-image: url("/res/img/element-icons/roomlist/room-avatar-view-icon-mask.svg");
+    .mx_RoomAvatarView_RoomAvatar_icon,
+    .mx_RoomAvatarView_RoomAvatar_presence {
+        /* Inline CSS mask avoids missing/404 external mask SVG URLs turning avatars invisible */
+        mask-image: none;
+        -webkit-mask-image: none;
     }
 
-    .mx_RoomAvatarView_RoomAvatar_presence {
-        mask-image: url("/res/img/element-icons/roomlist/room-avatar-view-presence-mask.svg");
+    .mx_RoomAvatarView_icon,
+    .mx_RoomAvatarView_PresenceDecoration {
+        border-radius: 999px;
+        background: var(--cpd-color-bg-canvas-default, #1c182c);
+        box-shadow: 0 0 0 2px var(--cpd-color-bg-canvas-default, #1c182c);
     }
 
     .mx_RoomAvatarView_icon {

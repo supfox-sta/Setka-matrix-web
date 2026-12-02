@@ -141,7 +141,22 @@ class MediaImplementation implements Media {
         if (!src) {
             throw new UserFriendlyError("error|download_media");
         }
-        const res = await fetch(src);
+        let res = await fetch(src);
+        if (!res.ok && (res.status === 401 || res.status === 403)) {
+            const token = this.client.getAccessToken();
+            const authedSrc = this.client.mxcUrlToHttp(
+                this.srcMxc,
+                undefined,
+                undefined,
+                undefined,
+                false,
+                true,
+                true,
+            );
+            if (token && authedSrc) {
+                res = await fetch(authedSrc, { headers: { Authorization: `Bearer ${token}` } });
+            }
+        }
         if (!res.ok) {
             throw parseErrorResponse(res, await res.text());
         }

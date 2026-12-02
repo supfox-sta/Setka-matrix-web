@@ -32,13 +32,11 @@ html[data-setka-client="true"] .mx_MessageActionBar {
     box-shadow: 0 4px 16px rgb(0 0 0 / 12%);
 }
 
-/* Bubble chrome: header, pinned bar, composer — default floating style */
+/* Bubble chrome: header, pinned bar, composer — default floating style (blur controlled in _SetkaBlur.pcss) */
 html[data-setka-client="true"] .mx_RoomHeader,
 html[data-setka-client="true"] .mx_PinnedMessageBanner,
 html[data-setka-client="true"] .mx_MessageComposer_wrapper {
     margin: var(--cpd-space-3x) var(--cpd-space-3x) 0;
-    backdrop-filter: blur(var(--setka-blur-strength, 10px));
-    -webkit-backdrop-filter: blur(var(--setka-blur-strength, 10px));
     background: color-mix(in srgb, var(--cpd-color-bg-canvas-default) 92%, transparent) !important;
 }
 
@@ -219,11 +217,8 @@ html[data-setka-client="true"] .mx_RoomView_messagePanel {
     padding-right: var(--cpd-space-2x);
 }
 
-/* Message bubbles — one glass style for incoming and outgoing.
-   Tokens live in _SetkaThemes.pcss. Surfaces keep a floor of opacity so wallpapers never
-   reduce text contrast. Backdrop blur is only added when a wallpaper is behind the
-   timeline (the only time it is visible), which keeps scrolling cheap. */
-html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"]:not(.mx_EventTile_info):not(.mx_EventTile_sticker):not(:has(.mx_SetkaVideoNote)) .mx_EventTile_line {
+/* Message bubbles — translucent glass style without per-bubble backdrop-filter so timeline scrolling stays 60fps. */
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"]:not(.mx_EventTile_info):not(.mx_EventTile_sticker):not(.mx_EventTile_setkaVideoNote) .mx_EventTile_line {
     background: var(--setka-bubble-in-bg) !important;
     border: 1px solid var(--setka-bubble-border);
     box-shadow: var(--setka-bubble-shadow);
@@ -232,13 +227,8 @@ html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"]:not(.mx_Event
     -webkit-backdrop-filter: none !important;
 }
 
-html[data-setka-client="true"][data-setka-wallpaper="on"][data-setka-blur="on"] .mx_EventTile[data-layout="bubble"]:not(.mx_EventTile_info):not(.mx_EventTile_sticker):not(:has(.mx_SetkaVideoNote)) .mx_EventTile_line {
-    backdrop-filter: blur(calc(var(--setka-blur-strength, 12px) * 0.6)) saturate(120%) !important;
-    -webkit-backdrop-filter: blur(calc(var(--setka-blur-strength, 12px) * 0.6)) saturate(120%) !important;
-}
-
 /* Outgoing: same glass, light accent tint */
-html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"]:not(.mx_EventTile_leftAlignedBubble):not(.mx_EventTile_info):not(.mx_EventTile_sticker):not(:has(.mx_SetkaVideoNote)) .mx_EventTile_line {
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"]:not(.mx_EventTile_leftAlignedBubble):not(.mx_EventTile_info):not(.mx_EventTile_sticker):not(.mx_EventTile_setkaVideoNote) .mx_EventTile_line {
     background: var(--setka-bubble-out-bg) !important;
     border-color: var(--setka-bubble-out-border);
 }
@@ -277,10 +267,8 @@ html[data-setka-client="true"] .mx_EventTile_info[data-layout="bubble"] .mx_Even
     margin: var(--cpd-space-1x) auto;
     padding: 5px 14px;
     border-radius: 999px;
-    border: 1px solid rgb(255 255 255 / 10%);
-    background: rgb(255 255 255 / 8%) !important;
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgb(255 255 255 / 12%);
+    background: rgb(22 22 30 / 68%) !important;
     color: var(--cpd-color-text-secondary);
     font: var(--cpd-font-body-xs-regular);
     max-width: min(92%, 560px);
@@ -323,7 +311,7 @@ html[data-setka-client="true"] .mx_MStickerBody_hidden img {
 }
 
 /* Video notes & stickers: tile alignment — match normal bubble gutter (no extra -9px drift) */
-html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"]:has(.mx_SetkaVideoNote),
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"].mx_EventTile_setkaVideoNote,
 html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"].mx_EventTile_sticker {
     display: flex;
     flex-direction: column;
@@ -333,17 +321,17 @@ html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"].mx_EventTile_
     --EventTile_bubble_line-margin-inline-end: 0;
 }
 
-html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"][data-self="true"]:has(.mx_SetkaVideoNote),
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"][data-self="true"].mx_EventTile_setkaVideoNote,
 html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"][data-self="true"].mx_EventTile_sticker {
     align-items: flex-end;
 }
 
-html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"][data-self="false"]:has(.mx_SetkaVideoNote),
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"][data-self="false"].mx_EventTile_setkaVideoNote,
 html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"][data-self="false"].mx_EventTile_sticker {
     align-items: flex-start;
 }
 
-html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"]:has(.mx_SetkaVideoNote) .mx_EventTile_avatar,
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"].mx_EventTile_setkaVideoNote .mx_EventTile_avatar,
 html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"].mx_EventTile_sticker .mx_EventTile_avatar {
     display: none !important;
 }
@@ -354,21 +342,22 @@ html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_Disambigu
 }
 
 html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_MTextBody,
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_ImageBody,
 html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_MImageBody,
 html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_MVideoBody {
     color: var(--setka-bubble-text);
 }
 
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_ImageBody,
 html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_MImageBody,
 html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_MVideoBody {
     margin-bottom: 0;
     padding-bottom: 0;
 }
 
-html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_EventTile_content:has(.mx_MImageBody) .mx_EventTile_caption,
-html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_EventTile_content:has(.mx_MVideoBody) .mx_EventTile_caption {
-    margin-top: 10px;
-    padding-top: 4px;
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_EventTile_setkaHasCaption .mx_MTextBody,
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_EventTile_setkaHasCaption .mx_EventTile_caption {
+    margin-top: 4px;
 }
 
 html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_MImageBody .mx_MImageBody_info,
@@ -611,16 +600,14 @@ html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"].mx_EventTile_
     border-color: rgb(140 110 255 / 70%) !important;
 }
 
-/* Media: consistent sizing, bubble hugs content */
+/* Media: fallback bounds for video/legacy image bodies (modern ImageBody handled in _SetkaZTelegramBubbles) */
 html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_EventTile_line.mx_EventTile_mediaLine {
     width: fit-content;
-    max-width: min(72%, 320px);
+    max-width: min(74%, 340px);
     padding: 4px !important;
 }
 
-html[data-setka-client="true"] .mx_MImageBody img,
-html[data-setka-client="true"] .mx_MVideoBody video,
-html[data-setka-client="true"] .mx_MImageBody .mx_MImageBody_thumbnail {
+html[data-setka-client="true"] .mx_MVideoBody video {
     display: block;
     max-width: min(280px, 68vw) !important;
     max-height: 320px !important;
@@ -637,13 +624,13 @@ html[data-setka-client="true"] .mx_MVideoBody .mx_MVideoBody_container {
 }
 
 /* Video notes & stickers: no bubble chrome */
-html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"]:has(.mx_SetkaVideoNote)::before,
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"].mx_EventTile_setkaVideoNote::before,
 html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"].mx_EventTile_sticker::before {
     display: none !important;
     background: transparent !important;
 }
 
-html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_EventTile_line:has(.mx_SetkaVideoNote),
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_EventTile_line.mx_EventTile_setkaVideoNote,
 html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"].mx_EventTile_sticker .mx_EventTile_line {
     background: transparent !important;
     border: none !important;
@@ -661,7 +648,7 @@ html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"].mx_EventTile_
     margin-inline-end: 0 !important;
 }
 
-html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"][data-self="true"] .mx_EventTile_line:has(.mx_SetkaVideoNote),
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"][data-self="true"] .mx_EventTile_line.mx_EventTile_setkaVideoNote,
 html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"][data-self="true"].mx_EventTile_sticker .mx_EventTile_line {
     align-items: flex-end;
     margin-inline-start: auto !important;
@@ -842,14 +829,14 @@ html[data-setka-client="true"] .mx_EventTile.mx_EventTile_leftAlignedBubble[data
 
 /* Keep redacted/deleted messages visible so the timeline does not appear to
    have unexplained gaps; render them as muted, non-interactive notices. */
-html[data-setka-client="true"] .mx_EventTile:has(.mx_RedactedBody) .mx_EventTile_line {
+html[data-setka-client="true"] .mx_EventTile .mx_EventTile_line.mx_EventTile_setkaRedacted {
     background: var(--cpd-color-bg-subtle-secondary) !important;
     border: 1px dashed var(--cpd-color-border-subtle-primary) !important;
     color: var(--cpd-color-text-secondary) !important;
     box-shadow: none !important;
 }
 
-html[data-setka-client="true"] .mx_EventTile:has(.mx_RedactedBody) .mx_RedactedBody {
+html[data-setka-client="true"] .mx_EventTile .mx_EventTile_line.mx_EventTile_setkaRedacted .mx_RedactedBody {
     color: var(--cpd-color-text-secondary) !important;
     font-style: italic;
 }

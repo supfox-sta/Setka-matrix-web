@@ -92,6 +92,8 @@ function getVisibleFilterIds(): FilterId[] {
     return areSectionsEnabled ? filterIds.filter((id) => !SECTION_ONLY_FILTER_IDS.has(id)) : filterIds;
 }
 
+const MAX_CACHED_ROOM_ITEM_VMS = 120;
+
 const TAG_TO_TITLE_MAP: Record<string, string> = {
     [DefaultTagID.Favourite]: _t("room_list|section|favourites"),
     [CHATS_TAG]: _t("room_list|section|chats"),
@@ -325,10 +327,13 @@ export class RoomListViewModel
      * @throws Error if room is not found in roomsMap (indicates a programming error)
      */
     public getRoomItemViewModel(roomId: string): RoomListItemViewModel | undefined {
-        // Check if we have a view model for this room
+        // Check if we have a view model for this room (and bump LRU order)
         let viewModel = this.roomItemViewModels.get(roomId);
 
-        if (!viewModel) {
+        if (viewModel) {
+            this.roomItemViewModels.delete(roomId);
+            this.roomItemViewModels.set(roomId, viewModel);
+        } else {
             let room = this.roomsMap.get(roomId);
             if (!room) {
                 // Maybe the roomsMap is out of date due to a recent roomsResult change that hasn't been applied yet (race condition)
@@ -380,14 +385,26 @@ export class RoomListViewModel
     public updateVisibleRooms(startIndex: number, endIndex: number): void {
         const allRoomIds = this.roomIds;
         const newVisibleIds = allRoomIds.slice(startIndex, endIndex);
-
         const newVisibleSet = new Set(newVisibleIds);
 
-        // Dispose view models for rooms no longer visible
-        for (const [roomId, viewModel] of this.roomItemViewModels.entries()) {
-            if (!newVisibleSet.has(roomId)) {
-                viewModel.dispose();
+        // Bump currently visible items to the MRU end of the Map
+        for (const roomId of newVisibleIds) {
+            const vm = this.roomItemViewModels.get(roomId);
+            if (vm) {
                 this.roomItemViewModels.delete(roomId);
+                this.roomItemViewModels.set(roomId, vm);
+            }
+        }
+
+        // Retain off-screen ViewModels up to MAX_CACHED_ROOM_ITEM_VMS so fast scrolling
+        // does not repeatedly tear down and re-create listeners and preview subscriptions.
+        if (this.roomItemViewModels.size > MAX_CACHED_ROOM_ITEM_VMS) {
+            for (const [roomId, viewModel] of this.roomItemViewModels.entries()) {
+                if (this.roomItemViewModels.size <= MAX_CACHED_ROOM_ITEM_VMS) break;
+                if (!newVisibleSet.has(roomId)) {
+                    viewModel.dispose();
+                    this.roomItemViewModels.delete(roomId);
+                }
             }
         }
 

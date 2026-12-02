@@ -1045,13 +1045,14 @@ export default class MatrixChat extends React.PureComponent<IProps, IState> {
         }
 
         let presentedId = roomInfo.room_alias || roomInfo.room_id!;
-        const room = MatrixClientPeg.safeGet().getRoom(roomInfo.room_id);
+        const client = MatrixClientPeg.safeGet();
+        const room = client.getRoom(roomInfo.room_id);
         if (room) {
-            // Not all timeline events are decrypted ahead of time anymore
-            // Only the critical ones for a typical UI are
-            // This will start the decryption process for all events when a
-            // user views a room
-            room.decryptAllEvents();
+            // In Setka, TimelinePanel decrypts the visible timeline window on demand (newest first),
+            // avoiding bulk-decrypting the entire cached room history on every room switch.
+            if (!isSetkaHomeserver(client)) {
+                room.decryptAllEvents();
+            }
             const theAlias = Rooms.getDisplayAliasForRoom(room);
             if (theAlias) {
                 presentedId = theAlias;

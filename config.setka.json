@@ -27,6 +27,7 @@
         "feature_user_status": true,
         "language": "ru",
         "layout": "bubble",
+        "alwaysShowTimestamps": true,
         "enableLegacyCallsVoip": false
     },
     "features": {

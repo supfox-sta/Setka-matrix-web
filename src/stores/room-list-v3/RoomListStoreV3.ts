@@ -127,6 +127,8 @@ export class RoomListStoreV3Class extends AsyncStoreWithClient<EmptyObject> {
      * Used by {@link scheduleEmit} to coalesce rapid-fire updates into a single emit per frame.
      */
     private pendingEmit = false;
+    /** Rooms queued for skiplist re-insertion during the next batched frame (e.g. burst decryption). */
+    private readonly pendingReinsertRooms = new Set<Room>();
 
     public constructor(dispatcher: MatrixDispatcher) {
         super(dispatcher);
@@ -303,7 +305,8 @@ export class RoomListStoreV3Class extends AsyncStoreWithClient<EmptyObject> {
                     logger.warn(`Event ${payload.event.getId()} was decrypted in an unknown room ${roomId}`);
                     return;
                 }
-                this.addRoomAndEmit(room);
+                this.pendingReinsertRooms.add(room);
+                this.scheduleEmit();
                 break;
             }
 
@@ -450,6 +453,12 @@ export class RoomListStoreV3Class extends AsyncStoreWithClient<EmptyObject> {
             this.pendingEmit = true;
             requestAnimationFrame(() => {
                 this.pendingEmit = false;
+                if (this.pendingReinsertRooms.size > 0 && this.roomSkipList) {
+                    for (const room of this.pendingReinsertRooms) {
+                        this.roomSkipList.reInsertRoom(room);
+                    }
+                    this.pendingReinsertRooms.clear();
+                }
                 this.emit(LISTS_UPDATE_EVENT);
             });
         }
