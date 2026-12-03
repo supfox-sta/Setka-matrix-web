@@ -256,10 +256,12 @@ html[data-setka-client="true"] .mx_RoomView_setkaCall .mx_RightPanel .mx_BaseCar
     color: rgb(255 255 255 / 98%);
 }
 
-/* Header stays usable during call */
+/* Header stays usable above call + chat */
 html[data-setka-client="true"] .mx_RoomView_setkaCall .mx_RoomHeader {
     flex: 0 0 auto;
-    margin-bottom: 6px !important;
+    position: relative;
+    z-index: 10;
+    margin: var(--cpd-space-2x) var(--cpd-space-3x) 6px !important;
 }
 
 /* Apps drawer if present alongside call */
@@ -385,8 +387,25 @@ html[data-setka-client="true"] .mx_RoomView_setkaCall .mx_RightPanel {
     background: transparent !important;
 }
 
-html[data-setka-client="true"] .mx_RoomView_setkaCall .mx_RightPanel .mx_BaseCard_header {
+html[data-setka-client="true"] .mx_RoomView_setkaCall .mx_RightPanel .mx_TimelineCard .mx_BaseCard_header {
     display: none !important;
+}
+
+html[data-setka-client="true"] .mx_RoomView_setkaCall .mx_RightPanel .mx_RoomSummaryCard,
+html[data-setka-client="true"] .mx_RoomView_setkaCall .mx_RightPanel .mx_MemberList,
+html[data-setka-client="true"] .mx_RoomView_setkaCall .mx_RightPanel .mx_UserInfo {
+    animation: mx_SetkaCallRightSlide 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes mx_SetkaCallRightSlide {
+    0% {
+        opacity: 0;
+        transform: translateX(24px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateX(0);
+    }
 }
 
 /* the resize handle becomes a thin line right on the seam */

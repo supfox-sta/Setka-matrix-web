@@ -28,21 +28,6 @@ import { Action } from "../../dispatcher/actions";
 import { type ActiveRoomChangedPayload } from "../../dispatcher/payloads/ActiveRoomChangedPayload";
 import { SDKContextClass } from "../../contexts/SDKContextClass";
 import { MatrixClientPeg } from "../../MatrixClientPeg";
-import { openSetkaCallRoomInfoDialog } from "../../setka/SetkaCallRoomInfoDialog";
-
-/** While a call is on screen room info opens as a modal and the chat next to the call stays. */
-function interceptRoomInfoDuringCall(phase: RightPanelPhases | null, roomId: string): boolean {
-    if (phase !== RightPanelPhases.RoomSummary || !roomId) return false;
-    try {
-        const client = MatrixClientPeg.get();
-        const rvs = SDKContextClass.instance.roomViewStore;
-        if (!client?.getDomain()?.includes("setka") || !rvs.isViewingCall() || rvs.getRoomId() !== roomId) return false;
-    } catch {
-        return false;
-    }
-    openSetkaCallRoomInfoDialog(roomId);
-    return true;
-}
 
 /**
  * @see RightPanelStore#generateHistoryForPhase
@@ -182,7 +167,6 @@ export default class RightPanelStore extends ReadyWatchingStore {
 
         // Checks for wrong SetRightPanelPhase requests
         if (!this.isPhaseValid(targetPhase, Boolean(rId))) return;
-        if (interceptRoomInfoDuringCall(targetPhase, rId)) return;
 
         if (targetPhase === this.currentCardForRoom(rId)?.phase && !!cardState) {
             // Update state: set right panel with a new state but keep the phase (don't know it this is ever needed...)
@@ -218,7 +202,6 @@ export default class RightPanelStore extends ReadyWatchingStore {
 
         // Checks for wrong SetRightPanelPhase requests
         if (!this.isPhaseValid(targetPhase, Boolean(rId))) return;
-        if (interceptRoomInfoDuringCall(targetPhase, rId)) return;
 
         const roomCache = this.byRoom[rId];
         if (!!roomCache) {

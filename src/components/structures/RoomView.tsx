@@ -2831,6 +2831,13 @@ export class RoomView extends React.Component<IRoomProps, IRoomState> {
                         <EffectsOverlay roomWidth={this.roomView.current.offsetWidth} />
                     )}
                     <ErrorBoundary>
+                        {setkaInCall && !this.props.hideHeader && (
+                            <RoomHeader
+                                room={this.state.room}
+                                legacyAdditionalButtons={this.state.viewRoomOpts.buttons}
+                                extraButtons={<>{extraButtons}</>}
+                            />
+                        )}
                         <MainSplit
                             panel={rightPanel}
                             sizeKey={sizeKey}
@@ -2843,7 +2850,7 @@ export class RoomView extends React.Component<IRoomProps, IRoomState> {
                                 ref={this.roomViewBody}
                                 data-layout={this.state.layout}
                             >
-                                {!this.props.hideHeader && (
+                                {!setkaInCall && !this.props.hideHeader && (
                                     <RoomHeader
                                         room={this.state.room}
                                         legacyAdditionalButtons={this.state.viewRoomOpts.buttons}
