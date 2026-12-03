@@ -21,15 +21,18 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
 
 
 .mx_SetkaVideoNote_shell {
-
     position: relative;
-
     width: 180px;
-
     height: 180px;
-
     flex: 0 0 auto;
+    transition:
+        width 280ms cubic-bezier(0.22, 1, 0.36, 1),
+        height 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
 
+.mx_SetkaVideoNote_playing .mx_SetkaVideoNote_shell {
+    width: min(256px, 72vw);
+    height: min(256px, 72vw);
 }
 
 

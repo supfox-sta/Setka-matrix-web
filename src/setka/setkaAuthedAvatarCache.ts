@@ -5,6 +5,8 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
 
 import { type MatrixClient } from "matrix-js-sdk/src/matrix";
 
+import { readPersistentMediaBlob, writePersistentMediaBlob } from "./setkaPersistentMediaCache";
+
 const MAX_CACHE_SIZE = 220;
 const urlCache = new Map<string, string>();
 const missCache = new Map<string, number>();
@@ -84,6 +86,15 @@ export async function resolveAuthedAvatarFallbackUrl(
     if (pending) return pending;
 
     const task = (async (): Promise<string | null> => {
+        const persistentKey = `avatar:${failedUrl}`;
+        const diskBlob = await readPersistentMediaBlob(persistentKey);
+        if (diskBlob) {
+            const objectUrl = URL.createObjectURL(diskBlob);
+            missCache.delete(failedUrl);
+            rememberCachedUrl(failedUrl, objectUrl);
+            return objectUrl;
+        }
+
         const candidates = toAuthedMediaCandidates(client, failedUrl);
         for (const candidate of candidates) {
             try {
@@ -99,6 +110,7 @@ export async function resolveAuthedAvatarFallbackUrl(
                 }
                 const blob = await res.blob();
                 if (blob.size === 0) continue;
+                void writePersistentMediaBlob(persistentKey, blob);
                 const objectUrl = URL.createObjectURL(blob);
                 missCache.delete(failedUrl);
                 rememberCachedUrl(failedUrl, objectUrl);

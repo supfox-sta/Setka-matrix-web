@@ -16,6 +16,10 @@ import { readCachedSetkaAvatar, writeCachedSetkaAvatar } from "./setkaAvatarCach
 import { markSetkaAppEnterPending } from "./setkaAppEnter";
 import { setkaGreetingName } from "./setkaUsername";
 import { promptSetkaOtherSessions } from "./setkaOtherSessionsPrompt";
+import { resolveAuthedAvatarFallbackUrl } from "./setkaAuthedAvatarCache";
+import { fetchSetkaProfile } from "./SetkaProfileApi";
+import { mxcToDownloadUrl } from "./setkaMxcMediaUtils";
+import SetkaNewYearOverlay, { isWinterSeason } from "./SetkaNewYearOverlay";
 
 /** Brand intro (transparent GIF, 4.2 s) plays once per page load, before the greeting. */
 const INTRO_SRC = "themes/setka/img/cetka_matrix_intro.gif";
@@ -160,9 +164,16 @@ const SetkaSKeySplash: React.FC<Props> = ({
         }
     }, [userId, liveAvatarUrl, displayName]);
 
-    const [phase, setPhase] = useState<SetkaSKeyPhase>("avatar");
+    const [phase, setPhase] = useState<SetkaSKeyPhase>("split");
     const [intro, setIntro] = useState<boolean>(() => !introPlayed);
     const [introFading, setIntroFading] = useState(false);
+
+    useEffect(() => {
+        const bootIntro = document.getElementById("setka_boot_intro");
+        if (bootIntro) {
+            bootIntro.classList.add("setka_boot_intro_hidden");
+        }
+    }, []);
 
     useEffect(() => {
         if (!intro) return;
@@ -176,31 +187,107 @@ const SetkaSKeySplash: React.FC<Props> = ({
     }, [intro]);
 
     useEffect(() => {
-        if (intro) return;
-        const toIdentity = window.setTimeout(() => setPhase("identity"), 260);
-        const toSplit = window.setTimeout(() => setPhase("split"), 620);
-        return () => {
-            window.clearTimeout(toIdentity);
-            window.clearTimeout(toSplit);
+        if (!matrixClient) return;
+        const collectWarmupUrls = (): string[] => {
+            if (!matrixClient) return [];
+            const rooms = matrixClient.getVisibleRooms?.() ?? matrixClient.getRooms();
+            const hsUrl = matrixClient.getHomeserverUrl();
+            const urls = new Set<string>();
+            for (const room of rooms.slice(0, 28)) {
+                for (const sz of [32, 36]) {
+                    const roomUrl = room.getAvatarUrl(hsUrl, sz, sz, "crop");
+                    if (roomUrl) urls.add(roomUrl);
+                    const dmMember = room.getAvatarFallbackMember?.();
+                    const dmUrl = dmMember?.getAvatarUrl(hsUrl, sz, sz, "crop", false, false);
+                    if (dmUrl) urls.add(dmUrl);
+                }
+            }
+            return Array.from(urls);
         };
-    }, [intro]);
+
+        const warmupSelfBackground = async (): Promise<void> => {
+            if (!matrixClient || !userId) return;
+            try {
+                const profile = await fetchSetkaProfile(matrixClient, userId);
+                if (profile.background_mxc) {
+                    const bgUrl = mxcToDownloadUrl(matrixClient, profile.background_mxc);
+                    if (bgUrl) {
+                        await resolveAuthedAvatarFallbackUrl(matrixClient, bgUrl);
+                    }
+                }
+            } catch {
+                // Ignore preload errors.
+            }
+        };
+
+        const urls = collectWarmupUrls();
+        if (urls.length > 0) {
+            void Promise.allSettled(urls.map((u) => resolveAuthedAvatarFallbackUrl(matrixClient, u)));
+        }
+        void warmupSelfBackground();
+    }, [matrixClient, stageIndex, userId]);
 
     useEffect(() => {
         if (indeterminate || !complete || phase === "ready" || phase === "done") return;
         if (phase !== "split") return;
 
-        setStageIndex(STARTUP_STAGES.length - 1);
-        setPhase("ready");
-        const toDone = window.setTimeout(() => setPhase("done"), 280);
-        const finish = window.setTimeout(() => {
-            markSetkaAppEnterPending();
-            onFinished?.();
-            if (matrixClient) void promptSetkaOtherSessions(matrixClient);
-        }, 420);
+        let cancelled = false;
+        const timers: number[] = [];
+
+        const warmupAvatars = async (): Promise<void> => {
+            if (!matrixClient) return;
+            const rooms = matrixClient.getVisibleRooms?.() ?? matrixClient.getRooms();
+            const hsUrl = matrixClient.getHomeserverUrl();
+            const urls = new Set<string>();
+            for (const room of rooms.slice(0, 28)) {
+                for (const sz of [32, 36]) {
+                    const roomUrl = room.getAvatarUrl(hsUrl, sz, sz, "crop");
+                    if (roomUrl) urls.add(roomUrl);
+                    const dmMember = room.getAvatarFallbackMember?.();
+                    const dmUrl = dmMember?.getAvatarUrl(hsUrl, sz, sz, "crop", false, false);
+                    if (dmUrl) urls.add(dmUrl);
+                }
+            }
+            const tasks: Promise<unknown>[] = Array.from(urls).map((u) =>
+                resolveAuthedAvatarFallbackUrl(matrixClient, u),
+            );
+            if (userId) {
+                tasks.push(
+                    fetchSetkaProfile(matrixClient, userId).then((profile) => {
+                        if (profile.background_mxc) {
+                            const bgUrl = mxcToDownloadUrl(matrixClient, profile.background_mxc);
+                            if (bgUrl) return resolveAuthedAvatarFallbackUrl(matrixClient, bgUrl);
+                        }
+                        return undefined;
+                    }),
+                );
+            }
+            if (tasks.length === 0) return;
+            await Promise.race([
+                Promise.allSettled(tasks),
+                new Promise<void>((resolve) => {
+                    timers.push(window.setTimeout(resolve, 1100));
+                }),
+            ]);
+        };
+
+        void warmupAvatars().then(() => {
+            if (cancelled) return;
+            setStageIndex(STARTUP_STAGES.length - 1);
+            setPhase("ready");
+            timers.push(window.setTimeout(() => setPhase("done"), 260));
+            timers.push(
+                window.setTimeout(() => {
+                    markSetkaAppEnterPending();
+                    onFinished?.();
+                    if (matrixClient) void promptSetkaOtherSessions(matrixClient);
+                }, 400),
+            );
+        });
 
         return () => {
-            window.clearTimeout(toDone);
-            window.clearTimeout(finish);
+            cancelled = true;
+            timers.forEach((id) => window.clearTimeout(id));
         };
     }, [complete, indeterminate, onFinished, phase, matrixClient]);
 
@@ -226,6 +313,22 @@ const SetkaSKeySplash: React.FC<Props> = ({
 
     return (
         <div className={"mx_SetkaSKeySplash" + (phase === "done" ? " mx_SetkaSKeySplash_exiting" : "")}>
+            <SetkaNewYearOverlay />
+            {isWinterSeason() && (
+                <svg className="mx_SetkaSKeySplash_garland" viewBox="0 0 1200 58" preserveAspectRatio="none" aria-hidden="true">
+                    <path d="M0,6 Q150,36 300,8 T600,10 T900,8 T1200,10" fill="none" stroke="rgba(255,255,255,0.28)" strokeWidth="2" />
+                    <circle className="mx_SetkaSKeySplash_bulb" cx="90" cy="20" r="5" fill="#fb7185" />
+                    <circle className="mx_SetkaSKeySplash_bulb" cx="210" cy="22" r="5" fill="#38bdf8" />
+                    <circle className="mx_SetkaSKeySplash_bulb" cx="330" cy="14" r="5" fill="#fbbf24" />
+                    <circle className="mx_SetkaSKeySplash_bulb" cx="450" cy="23" r="5" fill="#34d399" />
+                    <circle className="mx_SetkaSKeySplash_bulb" cx="570" cy="14" r="5" fill="#a78bfa" />
+                    <circle className="mx_SetkaSKeySplash_bulb" cx="690" cy="22" r="5" fill="#fb7185" />
+                    <circle className="mx_SetkaSKeySplash_bulb" cx="810" cy="15" r="5" fill="#38bdf8" />
+                    <circle className="mx_SetkaSKeySplash_bulb" cx="930" cy="21" r="5" fill="#fbbf24" />
+                    <circle className="mx_SetkaSKeySplash_bulb" cx="1050" cy="16" r="5" fill="#34d399" />
+                    <circle className="mx_SetkaSKeySplash_bulb" cx="1140" cy="18" r="5" fill="#a78bfa" />
+                </svg>
+            )}
             <div
                 className={
                     "mx_SetkaSKeySplash_stage" +

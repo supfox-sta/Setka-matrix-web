@@ -4,23 +4,22 @@ Copyright 2026 Setka Matrix
 SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
 */
 
-import React, { useCallback, useRef, useState } from "react";
+import React, { useCallback, useState } from "react";
 import { MenuItem } from "@vector-im/compound-web";
 import ImageIcon from "@vector-im/compound-design-tokens/assets/web/icons/image";
 
 import { _t } from "../languageHandler";
+import SetkaWallpaperEditorDialog from "./SetkaWallpaperEditorDialog";
 import {
+    getSavedWallpaperPresets,
     getSetkaRoomWallpaper,
-    importSetkaWallpaperImage,
     setSetkaRoomWallpaper,
-    SetkaWallpaperQuotaError,
     SETKA_WALLPAPER_AUTO,
-    SETKA_WALLPAPER_DARK,
-    SETKA_WALLPAPER_LIGHT,
+    SETKA_WALLPAPER_PRESETS,
+    toSetkaGradientWallpaperStyle,
 } from "./setkaWallpaperStore";
 import Modal from "../Modal";
 import BaseDialog from "../components/views/dialogs/BaseDialog";
-import AccessibleButton from "../components/views/elements/AccessibleButton";
 
 interface WallpaperDialogProps {
     roomId: string;
@@ -28,9 +27,7 @@ interface WallpaperDialogProps {
 }
 
 const SetkaRoomWallpaperDialog: React.FC<WallpaperDialogProps> = ({ roomId, onFinished }) => {
-    const fileRef = useRef<HTMLInputElement>(null);
     const [style, setStyle] = useState(() => getSetkaRoomWallpaper(roomId) ?? SETKA_WALLPAPER_AUTO);
-    const [error, setError] = useState<string | null>(null);
 
     const onSelect = useCallback(
         (next: string) => {
@@ -45,29 +42,7 @@ const SetkaRoomWallpaperDialog: React.FC<WallpaperDialogProps> = ({ roomId, onFi
         [onFinished, roomId],
     );
 
-    const onCustomSelected = useCallback(
-        async (ev: React.ChangeEvent<HTMLInputElement>) => {
-            const file = ev.target.files?.[0];
-            ev.target.value = "";
-            if (!file) return;
-            try {
-                const customStyle = await importSetkaWallpaperImage(file);
-                setSetkaRoomWallpaper(roomId, customStyle);
-                onFinished();
-            } catch (e) {
-                setError(
-                    e instanceof SetkaWallpaperQuotaError ? _t("setka|wallpaper|quota_error") : _t("common|error"),
-                );
-            }
-        },
-        [onFinished, roomId],
-    );
-
-    const options = [
-        { id: SETKA_WALLPAPER_AUTO, label: _t("setka|wallpaper|auto") },
-        { id: SETKA_WALLPAPER_LIGHT, label: _t("setka|wallpaper|light") },
-        { id: SETKA_WALLPAPER_DARK, label: _t("setka|wallpaper|dark") },
-    ];
+    const allPresets = [...getSavedWallpaperPresets(), ...SETKA_WALLPAPER_PRESETS];
 
     return (
         <BaseDialog
@@ -77,34 +52,58 @@ const SetkaRoomWallpaperDialog: React.FC<WallpaperDialogProps> = ({ roomId, onFi
             contentId="mx_SetkaWallpaperDialog_content"
         >
             <div className="mx_Dialog_content" id="mx_SetkaWallpaperDialog_content">
-                {error && <p className="mx_SetkaWallpaperSettings_error">{error}</p>}
-                <div className="mx_SetkaWallpaperSettings_options">
-                    {options.map((option) => (
-                        <AccessibleButton
-                            key={option.id}
-                            className={
-                                "mx_SetkaWallpaperSettings_option" +
-                                (style === option.id ? " mx_SetkaWallpaperSettings_option_active" : "")
-                            }
-                            onClick={() => onSelect(option.id)}
-                        >
-                            {option.label}
-                        </AccessibleButton>
-                    ))}
-                    <AccessibleButton
-                        className="mx_SetkaWallpaperSettings_option"
-                        onClick={() => fileRef.current?.click()}
+                <div className="mx_SetkaWallpaperRow">
+                    <button
+                        type="button"
+                        title="Общие обои"
+                        className={
+                            "mx_SetkaWallpaperVCard" +
+                            (style === SETKA_WALLPAPER_AUTO ? " mx_SetkaWallpaperVCard_active" : "")
+                        }
+                        style={{ background: "linear-gradient(145deg, #7c5cff44 0%, #110d24 75%)" }}
+                        onClick={() => onSelect(SETKA_WALLPAPER_AUTO)}
                     >
-                        {_t("setka|wallpaper|custom")}
-                    </AccessibleButton>
+                        <span className="mx_SetkaWallpaperVCard_emoji">✨</span>
+                    </button>
+
+                    {allPresets.map((preset) => {
+                        const presetStyle = toSetkaGradientWallpaperStyle(preset);
+                        return (
+                            <button
+                                key={preset.id}
+                                type="button"
+                                title={preset.name}
+                                className={
+                                    "mx_SetkaWallpaperVCard" +
+                                    (style === presetStyle ? " mx_SetkaWallpaperVCard_active" : "")
+                                }
+                                style={{
+                                    background: `linear-gradient(145deg, ${preset.accentColor}44 0%, ${preset.baseColor} 75%)`,
+                                }}
+                                onClick={() => onSelect(presetStyle)}
+                            >
+                                <span className="mx_SetkaWallpaperVCard_emoji">{preset.emoji || "🎨"}</span>
+                            </button>
+                        );
+                    })}
+
+                    <button
+                        type="button"
+                        title="Создать обои"
+                        className="mx_SetkaWallpaperVCard mx_SetkaWallpaperVCard_add"
+                        onClick={() => {
+                            Modal.createDialog(
+                                SetkaWallpaperEditorDialog,
+                                {
+                                    onApply: (nextStyle: string) => onSelect(nextStyle),
+                                },
+                                "mx_SetkaWallpaperEditorDialog_modal",
+                            );
+                        }}
+                    >
+                        <span className="mx_SetkaWallpaperVCard_plus">+</span>
+                    </button>
                 </div>
-                <input
-                    ref={fileRef}
-                    type="file"
-                    accept="image/*"
-                    className="mx_SetkaProfilePage_hiddenInput"
-                    onChange={onCustomSelected}
-                />
             </div>
         </BaseDialog>
     );

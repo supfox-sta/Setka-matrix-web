@@ -154,11 +154,25 @@ html[data-setka-client="true"] .mx_UserSettingsDialog .mx_TabbedView_tabLabel {
 
 html[data-setka-client="true"] .mx_UserSettingsDialog .mx_TabbedView_tabLabel svg {
     flex: 0 0 auto;
-    width: 20px;
-    height: 20px;
+    width: 28px;
+    height: 28px;
+    padding: 5px;
+    border-radius: 8px;
+    box-sizing: border-box;
+    color: #fff !important;
+    background: #6366f1;
     margin-inline-end: var(--cpd-space-3x);
-    color: inherit;
 }
+
+html[data-setka-client="true"] .mx_UserSettingsDialog .mx_TabbedView_tabLabel:nth-child(1) svg { background: #f59e0b; }
+html[data-setka-client="true"] .mx_UserSettingsDialog .mx_TabbedView_tabLabel:nth-child(2) svg { background: #22c55e; }
+html[data-setka-client="true"] .mx_UserSettingsDialog .mx_TabbedView_tabLabel:nth-child(3) svg { background: #f97316; }
+html[data-setka-client="true"] .mx_UserSettingsDialog .mx_TabbedView_tabLabel:nth-child(4) svg { background: #8b5cf6; }
+html[data-setka-client="true"] .mx_UserSettingsDialog .mx_TabbedView_tabLabel:nth-child(5) svg { background: #06b6d4; }
+html[data-setka-client="true"] .mx_UserSettingsDialog .mx_TabbedView_tabLabel:nth-child(6) svg { background: #3b82f6; }
+html[data-setka-client="true"] .mx_UserSettingsDialog .mx_TabbedView_tabLabel:nth-child(7) svg { background: #ef4444; }
+html[data-setka-client="true"] .mx_UserSettingsDialog .mx_TabbedView_tabLabel:nth-child(8) svg { background: #ec4899; }
+html[data-setka-client="true"] .mx_UserSettingsDialog .mx_TabbedView_tabLabel:nth-child(9) svg { background: #64748b; }
 
 html[data-setka-client="true"] .mx_UserSettingsDialog .mx_TabbedView_tabLabel_text {
     min-width: 0;
@@ -405,4 +419,41 @@ html[data-setka-client="true"] .mx_SettingsTab .mx_SetkaProfileSettings_card {
     html[data-setka-client="true"] .mx_UserSettingsDialog .mx_TabbedView .mx_SettingsTab {
         padding: var(--cpd-space-4x) var(--cpd-space-4x) var(--cpd-space-8x);
     }
+}
+
+/* Remove harsh red outline/border on inputs & search fields across the app */
+html[data-setka-client="true"] :is(.mx_Field, .mx_SearchBox) :is(input, textarea),
+html[data-setka-client="true"] .mx_Field_input,
+html[data-setka-client="true"] .mx_Field_textarea {
+    border-color: rgb(255 255 255 / 14%) !important;
+    outline: none !important;
+}
+
+html[data-setka-client="true"] :is(.mx_Field, .mx_SearchBox) :is(input, textarea):focus,
+html[data-setka-client="true"] :is(.mx_Field, .mx_SearchBox):focus-within {
+    border-color: rgb(255 255 255 / 32%) !important;
+    outline: none !important;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--setka-accent-user, #7c5cff) 28%, transparent) !important;
+}
+
+/* Expand RoomSettingsDialog / SpaceSettingsDialog content instead of cramped center column */
+html[data-setka-client="true"] :is(.mx_RoomSettingsDialog, .mx_SpaceSettingsDialog) {
+    width: min(92vw, 960px) !important;
+    max-width: none !important;
+    background: var(--setka-settings-dialog-bg) !important;
+    border-radius: var(--setka-settings-radius) !important;
+    color: var(--setka-settings-text);
+}
+
+html[data-setka-client="true"] :is(.mx_RoomSettingsDialog, .mx_SpaceSettingsDialog) .mx_SettingsTab {
+    max-width: 720px !important;
+    width: 100%;
+    padding: var(--cpd-space-5x) var(--cpd-space-6x) !important;
+    box-sizing: border-box;
+}
+
+html[data-setka-client="true"] :is(.mx_RoomSettingsDialog, .mx_SpaceSettingsDialog) .mx_TabbedView_tabLabel {
+    min-block-size: 40px;
+    border-radius: 12px;
+    padding-inline: var(--cpd-space-3x);
 }

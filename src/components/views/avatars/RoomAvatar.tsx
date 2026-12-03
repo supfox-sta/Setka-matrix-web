@@ -61,6 +61,7 @@ const RoomAvatar: React.FC<IProps> = ({ room, viewAvatarOnClick, onClick, oobDat
             if (ev.getType() === EventType.Direct) bump();
         };
         room.setMaxListeners(0);
+        room.currentState?.setMaxListeners(0);
         room.client?.setMaxListeners(0);
         room.on(RoomStateEvent.Members, bump);
         room.on(RoomEvent.MyMembership, bump);

@@ -26,6 +26,9 @@ export interface SetkaMediaSession {
     playback?: Playback;
     videoElement?: HTMLVideoElement;
     tileVisible: boolean;
+    detached?: boolean;
+    detachedSrc?: string;
+    detachedTime?: number;
 }
 
 export enum SetkaMediaPlayerStoreEvent {
@@ -42,6 +45,17 @@ class SetkaMediaPlayerStore extends EventEmitter {
 
     public getSession(): SetkaMediaSession | null {
         return this.session;
+    }
+
+    public getActivePlayback(eventId: string): Playback | undefined {
+        const playback = this.session?.eventId === eventId ? this.session.playback : undefined;
+        if (
+            playback &&
+            (playback.currentState === PlaybackState.Playing || playback.currentState === PlaybackState.Paused)
+        ) {
+            return playback;
+        }
+        return undefined;
     }
 
     public registerPlayback(eventId: string, playback: Playback): void {
@@ -193,10 +207,17 @@ class SetkaMediaPlayerStore extends EventEmitter {
         const kind: SetkaMediaKind = isVoiceMessage(mxEvent) ? "voice" : "music";
         const eventId = mxEvent.getId()!;
 
-        this.registerPlayback(eventId, playback);
-        if (this.playbackListeners.has(eventId)) return;
+        const prevPlayback = this.playbackByEventId.get(eventId);
+        const prevListener = this.playbackListeners.get(eventId);
+        if (prevPlayback && prevListener) {
+            if (prevPlayback === playback) return;
+            prevPlayback.off(UPDATE_EVENT, prevListener);
+        }
 
-        let hasBeenPlayingOrPaused = false;
+        this.registerPlayback(eventId, playback);
+
+        let hasBeenPlayingOrPaused =
+            playback.currentState === PlaybackState.Playing || playback.currentState === PlaybackState.Paused;
 
         const listener = (): void => {
             if (this.userDismissed && playback.currentState !== PlaybackState.Playing) {
@@ -243,6 +264,32 @@ class SetkaMediaPlayerStore extends EventEmitter {
         };
         this.playbackListeners.set(eventId, listener);
         playback.on(UPDATE_EVENT, listener);
+        if (hasBeenPlayingOrPaused) {
+            listener();
+        }
+    }
+
+    public activateAudioPlayback(playback: Playback, mxEvent: MatrixEvent, title: string): void {
+        const roomId = mxEvent.getRoomId();
+        const eventId = mxEvent.getId();
+        if (!roomId || !eventId) return;
+        this.attachAudioPlayback(playback, roomId, mxEvent, title);
+        if (playback.currentState === PlaybackState.Playing) {
+            this.userDismissed = false;
+            const kind: SetkaMediaKind = isVoiceMessage(mxEvent) ? "voice" : "music";
+            this.releaseRetained(playback);
+            this.session = {
+                kind,
+                roomId,
+                eventId,
+                title,
+                playing: true,
+                playback,
+                tileVisible: true,
+            };
+            playback.setVolume(this.volume);
+            this.emit(SetkaMediaPlayerStoreEvent.Update);
+        }
     }
 
     public attachVideoNote(
@@ -263,8 +310,42 @@ class SetkaMediaPlayerStore extends EventEmitter {
             playing,
             videoElement,
             tileVisible: true,
+            detached: false,
+            detachedSrc: videoElement.currentSrc || videoElement.src,
         };
         this.emit(SetkaMediaPlayerStoreEvent.Update);
+    }
+
+    public detachVideoNote(eventId: string, src: string, currentTime: number): void {
+        if (!this.session || this.session.eventId !== eventId || this.session.kind !== "video_note") return;
+        this.session = {
+            ...this.session,
+            tileVisible: false,
+            detached: true,
+            detachedSrc: src || this.session.detachedSrc,
+            detachedTime: currentTime,
+            videoElement: undefined,
+        };
+        this.emit(SetkaMediaPlayerStoreEvent.Update);
+    }
+
+    public attachFloatingVideoElement(eventId: string, videoElement: HTMLVideoElement): void {
+        if (!this.session || this.session.eventId !== eventId || this.session.kind !== "video_note") return;
+        if (this.session.detached) {
+            videoElement.muted = this.volume === 0;
+            videoElement.volume = this.volume;
+            if (this.session.videoElement !== videoElement) {
+                if (typeof this.session.detachedTime === "number" && Number.isFinite(this.session.detachedTime)) {
+                    try {
+                        videoElement.currentTime = this.session.detachedTime;
+                    } catch {
+                        // Ignore until metadata loads.
+                    }
+                }
+                this.session = { ...this.session, videoElement };
+                this.emit(SetkaMediaPlayerStoreEvent.Update);
+            }
+        }
     }
 
     public updateVideoPlaying(playing: boolean): void {

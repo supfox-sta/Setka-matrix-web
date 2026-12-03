@@ -3,6 +3,60 @@ Copyright 2026 Setka Matrix
 SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
 */
 
+.mx_SetkaDownloadDialog_tabs {
+    display: inline-flex;
+    gap: 6px;
+    padding: 4px;
+    margin-bottom: var(--cpd-space-4x);
+    border-radius: 12px;
+    background: var(--cpd-color-bg-subtle-secondary);
+}
+
+.mx_SetkaDownloadDialog_tab {
+    border: none;
+    background: transparent;
+    color: var(--cpd-color-text-secondary);
+    padding: 7px 14px;
+    border-radius: 9px;
+    font: var(--cpd-font-body-sm-semibold);
+    cursor: pointer;
+    transition: background-color 150ms ease, color 150ms ease;
+}
+
+.mx_SetkaDownloadDialog_tab_active {
+    background: var(--cpd-color-bg-action-primary-rest, var(--setka-accent-user, #7c3aed));
+    color: #fff;
+}
+
+.mx_SetkaDownloadDialog_ios {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: var(--cpd-space-3x);
+    padding: var(--cpd-space-2x) var(--cpd-space-4x);
+    min-width: min(360px, 80vw);
+}
+
+.mx_SetkaDownloadDialog_qrWrap {
+    padding: 14px;
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: 0 10px 28px rgb(0 0 0 / 18%);
+}
+
+.mx_SetkaDownloadDialog_qrWrap .mx_QRCode img {
+    display: block;
+    width: 200px;
+    height: 200px;
+}
+
+.mx_SetkaDownloadDialog_actions {
+    display: flex;
+    gap: var(--cpd-space-2x);
+    margin-top: var(--cpd-space-2x);
+}
+
 .mx_SetkaAndroidDownloadDialog_body {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(220px, 280px);

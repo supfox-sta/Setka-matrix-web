@@ -52,12 +52,125 @@
 
   </head>
   <style>
-    @keyframes setkaBootIntroOut { 0%, 91% { opacity: 1; visibility: visible; } 100% { opacity: 0; visibility: hidden; } }
-    #setka_boot_intro { position: fixed; inset: 0; z-index: 2147483000; display: flex; align-items: center; justify-content: center; background: #0b0d12; pointer-events: none; animation: setkaBootIntroOut 4.3s linear forwards; }
-    #setka_boot_intro img { width: min(78vw, 560px); height: auto; }
+    #setka_boot_intro {
+      position: fixed;
+      inset: 0;
+      z-index: 2147483000;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 24px;
+      background: #151032;
+      color: rgba(255, 255, 255, 0.94);
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+      text-align: center;
+      pointer-events: none;
+      transition: opacity 260ms ease, visibility 260ms ease;
+    }
+    #setka_boot_intro.setka_boot_intro_hidden {
+      opacity: 0;
+      visibility: hidden;
+    }
+    #setka_boot_intro .setka_boot_gif {
+      width: min(56vw, 280px);
+      height: auto;
+      mix-blend-mode: screen;
+      position: relative;
+      z-index: 2;
+    }
+    #setka_boot_intro .setka_boot_garland {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 58px;
+      pointer-events: none;
+      z-index: 3;
+    }
+    #setka_boot_intro .setka_boot_bulb {
+      animation: setkaBulbTwinkle 2.2s ease-in-out infinite alternate;
+    }
+    #setka_boot_intro .setka_boot_bulb:nth-child(2n) { animation-delay: 0.6s; }
+    #setka_boot_intro .setka_boot_bulb:nth-child(3n) { animation-delay: 1.2s; }
+    @keyframes setkaBulbTwinkle {
+      0% { opacity: 0.45; }
+      100% { opacity: 1; }
+    }
+    #setka_boot_intro .setka_boot_snow {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0.55;
+      background-image:
+        radial-gradient(2px 2px at 12% 18%, #fff 60%, transparent 100%),
+        radial-gradient(2.5px 2.5px at 28% 42%, #fff 60%, transparent 100%),
+        radial-gradient(1.5px 1.5px at 46% 12%, #fff 60%, transparent 100%),
+        radial-gradient(2px 2px at 67% 35%, #fff 60%, transparent 100%),
+        radial-gradient(2.5px 2.5px at 84% 24%, #fff 60%, transparent 100%),
+        radial-gradient(1.5px 1.5px at 22% 76%, #fff 60%, transparent 100%),
+        radial-gradient(2px 2px at 58% 68%, #fff 60%, transparent 100%),
+        radial-gradient(2px 2px at 90% 80%, #fff 60%, transparent 100%);
+      background-size: 420px 420px;
+      animation: setkaBootSnowFall 9s linear infinite;
+    }
+    @keyframes setkaBootSnowFall {
+      from { background-position: 0 0; }
+      to { background-position: 60px 420px; }
+    }
+    #setka_boot_intro .setka_boot_tip {
+      max-width: 420px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 13px;
+      line-height: 1.4;
+      color: rgba(255, 255, 255, 0.8);
+    }
+    #setka_boot_intro .setka_boot_bar {
+      width: 160px;
+      height: 3px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      overflow: hidden;
+    }
+    #setka_boot_intro .setka_boot_bar::after {
+      content: "";
+      display: block;
+      width: 45%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #8b5cf6, #38bdf8);
+      animation: setkaBootSlide 1.1s ease-in-out infinite;
+    }
+    @keyframes setkaBootSlide {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(240%); }
+    }
   </style>
   <body style="height: 100%; margin: 0;">
-    <div id="setka_boot_intro" aria-hidden="true"><img src="themes/setka/img/cetka_matrix_intro.gif" alt="" draggable="false"></div>
+    <div id="setka_boot_intro" aria-hidden="true">
+      <div class="setka_boot_snow"></div>
+      <svg class="setka_boot_garland" viewBox="0 0 1200 58" preserveAspectRatio="none">
+        <path d="M0,6 Q150,36 300,8 T600,10 T900,8 T1200,10" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="2" />
+        <circle class="setka_boot_bulb" cx="90" cy="20" r="5" fill="#fb7185" />
+        <circle class="setka_boot_bulb" cx="210" cy="22" r="5" fill="#38bdf8" />
+        <circle class="setka_boot_bulb" cx="330" cy="14" r="5" fill="#fbbf24" />
+        <circle class="setka_boot_bulb" cx="450" cy="23" r="5" fill="#34d399" />
+        <circle class="setka_boot_bulb" cx="570" cy="14" r="5" fill="#a78bfa" />
+        <circle class="setka_boot_bulb" cx="690" cy="22" r="5" fill="#fb7185" />
+        <circle class="setka_boot_bulb" cx="810" cy="15" r="5" fill="#38bdf8" />
+        <circle class="setka_boot_bulb" cx="930" cy="21" r="5" fill="#fbbf24" />
+        <circle class="setka_boot_bulb" cx="1050" cy="16" r="5" fill="#34d399" />
+        <circle class="setka_boot_bulb" cx="1140" cy="18" r="5" fill="#a78bfa" />
+      </svg>
+      <img class="setka_boot_gif" src="themes/setka/img/cetka_matrix_intro.gif" alt="" draggable="false">
+      <div class="setka_boot_bar"></div>
+      <div class="setka_boot_tip">Подключаемся к Сетке и подготавливаем ключи…</div>
+    </div>
     <noscript>Sorry, Element requires JavaScript to be enabled.</noscript> <!-- TODO: Translate this? -->
     <div id="matrixchat" style="height: 100%;" class="notranslate"></div>
 

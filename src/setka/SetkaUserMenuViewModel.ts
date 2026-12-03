@@ -17,6 +17,8 @@ import LogoutDialog, { shouldShowLogoutDialog } from "../components/views/dialog
 import SetkaPlusDialog from "./SetkaPlusDialog";
 import SetkaAndroidDownloadDialog from "./SetkaAndroidDownloadDialog";
 import { makeSetkaShareLink } from "./setkaShareLink";
+import { fetchSetkaProfile } from "./SetkaProfileApi";
+import { isSetkaHomeserver } from "./SetkaConfig";
 
 const AVATAR_PX = 88;
 
@@ -26,22 +28,46 @@ export interface SetkaUserMenuSnapshot {
     userId: string;
     displayName: string;
     avatarUrl?: string;
+    backgroundMxc?: string;
+    backgroundIsVideo?: boolean;
+    profileColor?: string;
 }
 
 export class SetkaUserMenuViewModel extends BaseViewModel<SetkaUserMenuSnapshot, { ownProfileStore: OwnProfileStore }> {
+    private disposed = false;
+
     public constructor(
         props: { ownProfileStore: OwnProfileStore },
         private readonly dispatcher: MatrixDispatcher,
-        private readonly client: MatrixClient,
+        public readonly client: MatrixClient,
         isPanelCollapsed: boolean,
     ) {
         super(props, SetkaUserMenuViewModel.computeSnapshot(client, props.ownProfileStore, isPanelCollapsed));
+        props.ownProfileStore.setMaxListeners?.(0);
         props.ownProfileStore.on(UPDATE_EVENT, this.recalculateProfile);
+        void this.loadSetkaProfileBackground();
     }
 
     public dispose(): void {
+        this.disposed = true;
         this.props.ownProfileStore.off(UPDATE_EVENT, this.recalculateProfile);
         super.dispose();
+    }
+
+    private async loadSetkaProfileBackground(): Promise<void> {
+        if (!isSetkaHomeserver(this.client)) return;
+        const userId = this.client.getSafeUserId();
+        try {
+            const profile = await fetchSetkaProfile(this.client, userId);
+            if (this.disposed) return;
+            this.snapshot.merge({
+                backgroundMxc: profile.background_mxc || undefined,
+                backgroundIsVideo: Boolean(profile.background_is_video),
+                profileColor: profile.color || undefined,
+            });
+        } catch {
+            // Ignore profile background load failures in menu.
+        }
     }
 
     private static computeSnapshot(

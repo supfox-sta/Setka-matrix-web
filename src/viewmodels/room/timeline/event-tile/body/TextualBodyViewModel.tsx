@@ -212,6 +212,7 @@ export class TextualBodyViewModel
         if (this.watchedEvent === mxEvent) return;
         this.unwatchEvent();
         this.watchedEvent = mxEvent;
+        this.watchedEvent.setMaxListeners?.(0);
         this.watchedEvent.on(MatrixEventEvent.Replaced, this.onEventContentChanged);
     }
 

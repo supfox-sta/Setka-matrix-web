@@ -143,14 +143,17 @@ const SetkaMiniPlayer: React.FC<Props> = ({ room }) => {
         session.playback &&
         (session.playback.currentState === PlaybackState.Playing ||
             session.playback.currentState === PlaybackState.Paused);
-    const isVideoActive = session.kind === "video_note" && session.videoElement;
+    const isVideoActive = session.kind === "video_note" && (session.videoElement || session.detachedSrc);
     if (!isAudioActive && !isVideoActive) return null;
 
-    const showSkip = session.kind === "voice" || session.kind === "video_note";
+    const showSkip = true;
     const isPlaying =
         session.kind === "video_note" ? session.playing : session.playback?.currentState === PlaybackState.Playing;
     const showFloatingVideo =
-        session.kind === "video_note" && !session.tileVisible && session.videoElement && session.playing;
+        session.kind === "video_note" &&
+        (!session.tileVisible || session.detached) &&
+        (session.videoElement || session.detachedSrc) &&
+        session.playing;
 
     const duration =
         session.kind === "video_note" ? (session.videoElement?.duration ?? 0) : (session.playback?.durationSeconds ?? 0);
@@ -265,9 +268,14 @@ const SetkaMiniPlayer: React.FC<Props> = ({ room }) => {
                     onPointerCancel={onFloatingPointerUp}
                 >
                     <video
+                        ref={(el) => {
+                            if (el && session.detached) {
+                                setkaMediaPlayerStore.attachFloatingVideoElement(session.eventId, el);
+                            }
+                        }}
                         className="mx_SetkaMiniPlayer_floatingVideo_el"
-                        src={session.videoElement!.currentSrc || session.videoElement!.src}
-                        muted
+                        src={session.videoElement?.currentSrc || session.videoElement?.src || session.detachedSrc}
+                        muted={!session.detached || volume === 0}
                         playsInline
                         autoPlay
                     />

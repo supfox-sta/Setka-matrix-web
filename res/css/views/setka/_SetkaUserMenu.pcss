@@ -39,9 +39,10 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
 }
 
 .mx_SetkaUserMenu_container {
-    min-width: 240px;
+    min-width: 260px;
     max-width: 300px;
-    padding-block: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
 
     div[role="separator"] {
         margin-inline: 0;
@@ -49,20 +50,60 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
 }
 
 .mx_SetkaUserMenu_profile {
+    position: relative;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: var(--cpd-space-2x);
-    margin: var(--cpd-space-8x) var(--cpd-space-6x) var(--cpd-space-3x);
+    width: 100%;
+    margin: 0;
+    padding: var(--cpd-space-6x) var(--cpd-space-6x) var(--cpd-space-4x);
+    box-sizing: border-box;
     text-align: center;
+    background-size: cover;
+    background-position: center;
+    border-radius: 0;
 
     > * {
+        position: relative;
+        z-index: 1;
         margin: auto;
         max-width: 100%;
         overflow: hidden;
         text-overflow: ellipsis;
         overflow-wrap: break-word;
     }
+}
+
+.mx_SetkaUserMenu_profileBg {
+    position: absolute !important;
+    inset: 0;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none !important;
+    object-fit: cover;
+    z-index: 0 !important;
+    pointer-events: none;
+}
+
+.mx_SetkaUserMenu_profileOverlay {
+    position: absolute !important;
+    inset: 0;
+    max-width: none !important;
+    z-index: 0 !important;
+    background: linear-gradient(180deg, rgb(14 10 26 / 22%) 0%, rgb(14 10 26 / 84%) 100%);
+    pointer-events: none;
+}
+
+.mx_SetkaUserMenu_profile_hasBg .mx_SetkaUserMenu_displayName,
+.mx_SetkaUserMenu_profile_hasBg .mx_SetkaUserMenu_userId {
+    color: #fff;
+    text-shadow: 0 1px 6px rgb(0 0 0 / 55%);
+}
+
+.mx_SetkaUserMenu_profile_hasBg .mx_SetkaUserMenu_userId {
+    opacity: 0.85;
 }
 
 .mx_SetkaUserMenu_displayName {

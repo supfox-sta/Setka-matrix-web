@@ -158,7 +158,6 @@ export async function fetchSetkaProfile(
     const task = (async (): Promise<SetkaProfile> => {
         const paths = profileCandidatePaths(userId, isSelf);
         let lastProfile: SetkaProfile = { ...EMPTY_PROFILE };
-        let saw404 = false;
 
         for (const path of paths) {
             try {
@@ -170,9 +169,10 @@ export async function fetchSetkaProfile(
                     profileMissCache.delete(userId);
                     return { ...profile };
                 }
+                // Endpoint responded 200 with empty profile — no need to probe legacy fallback paths.
+                break;
             } catch (error) {
                 if (error instanceof MatrixError && (error.httpStatus === 404 || error.httpStatus === 403)) {
-                    saw404 = true;
                     continue;
                 }
                 if (isRecoverableAuthError(error)) {
@@ -183,7 +183,7 @@ export async function fetchSetkaProfile(
         }
 
         profileCache.set(userId, lastProfile);
-        if (saw404 && !hasUsefulSetkaProfile(lastProfile)) {
+        if (!hasUsefulSetkaProfile(lastProfile)) {
             persistMiss(userId, Date.now());
         }
         return { ...lastProfile };

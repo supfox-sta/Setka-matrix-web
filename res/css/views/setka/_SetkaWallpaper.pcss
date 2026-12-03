@@ -10,10 +10,7 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
 html[data-setka-client="true"][data-setka-wallpaper="on"] {
     background-color: var(--setka-wallpaper-color, var(--cpd-color-bg-canvas-default));
     background-image: var(--setka-wallpaper-image);
-    background-size: cover;
-    background-position: center;
     background-attachment: scroll;
-    background-repeat: no-repeat;
     min-height: 100%;
 }
 
@@ -52,4 +49,345 @@ html[data-setka-client="true"][data-setka-wallpaper="on"] {
     margin: 0;
     color: var(--cpd-color-text-critical-primary);
     font: var(--cpd-font-body-sm-regular);
+}
+
+.mx_SetkaWallpaperBackdrop {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 0 !important;
+}
+
+.mx_SetkaWallpaperLayer {
+    position: absolute;
+    inset: 0;
+    will-change: opacity, transform;
+}
+
+.mx_SetkaWallpaperLayer_enter {
+    animation: mx_SetkaWallpaperFadeIn 480ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.mx_SetkaWallpaperLayer_exit {
+    animation: mx_SetkaWallpaperFadeOut 480ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes mx_SetkaWallpaperFadeIn {
+    0% {
+        opacity: 0;
+        transform: scale(1.045);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+@keyframes mx_SetkaWallpaperFadeOut {
+    0% {
+        opacity: 1;
+        transform: scale(1);
+    }
+    100% {
+        opacity: 0;
+        transform: scale(0.985);
+    }
+}
+
+.mx_SetkaSnowCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 0 !important;
+}
+
+html[data-setka-client="true"] #matrixchat {
+    position: relative;
+    z-index: 1;
+}
+
+html[data-setka-client="true"] #mx_Dialog_StaticContainer,
+html[data-setka-client="true"] #mx_Dialog_Container,
+html[data-setka-client="true"] #mx_ContextualMenu_Container,
+html[data-setka-client="true"] [data-radix-popper-content-wrapper] {
+    position: relative;
+    z-index: 4000 !important;
+}
+
+html[data-setka-client="true"] [data-radix-popper-content-wrapper] {
+    position: fixed !important;
+}
+
+.mx_SetkaWallpaperGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 10px;
+}
+
+.mx_SetkaWallpaperCardWrap {
+    position: relative;
+}
+
+.mx_SetkaWallpaperCard {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    padding: 6px;
+    border-radius: 14px;
+    border: 1.5px solid rgb(255 255 255 / 12%);
+    background: rgb(255 255 255 / 5%);
+    color: var(--cpd-color-text-primary);
+    cursor: pointer;
+    text-align: left;
+    transition: border-color 140ms ease, transform 140ms ease, background-color 140ms ease;
+}
+
+.mx_SetkaWallpaperCard:hover {
+    transform: translateY(-2px);
+    background: rgb(255 255 255 / 9%);
+}
+
+.mx_SetkaWallpaperCard_active {
+    border-color: var(--setka-accent-user, #7c5cff) !important;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--setka-accent-user, #7c5cff) 28%, transparent);
+}
+
+.mx_SetkaWallpaperCard_preview {
+    height: 62px;
+    border-radius: 9px;
+    border: 1px solid rgb(255 255 255 / 10%);
+}
+
+.mx_SetkaWallpaperCard_name {
+    font: var(--cpd-font-body-xs-semibold);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mx_SetkaWallpaperCard_delete {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: none;
+    background: rgb(0 0 0 / 60%);
+    color: #fff;
+    font-size: 13px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.mx_SetkaWallpaperCreator {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    border-radius: 14px;
+    border: 1px solid rgb(255 255 255 / 10%);
+    background: rgb(255 255 255 / 4%);
+}
+
+.mx_SetkaWallpaperCreator_title {
+    font: var(--cpd-font-body-sm-semibold);
+}
+
+.mx_SetkaWallpaperCreator_row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+}
+
+.mx_SetkaWallpaperCreator_color,
+.mx_SetkaWallpaperCreator_tone {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font: var(--cpd-font-body-sm-regular);
+}
+
+.mx_SetkaWallpaperCreator_color input[type="color"] {
+    width: 32px;
+    height: 28px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    cursor: pointer;
+}
+
+.mx_SetkaWallpaperCreator_actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.mx_SetkaWallpaperCreator_actions input[type="text"] {
+    flex: 1 1 180px;
+}
+
+/* Telegram-style vertical emoji cards + Wallpaper Editor modal */
+.mx_SetkaWallpaperRow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.mx_SetkaWallpaperVCardWrap {
+    position: relative;
+}
+
+.mx_SetkaWallpaperVCard {
+    width: 64px;
+    height: 86px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 14px;
+    border: 2px solid rgb(255 255 255 / 14%);
+    cursor: pointer;
+    transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.mx_SetkaWallpaperVCard:hover {
+    transform: translateY(-3px) scale(1.03);
+    border-color: rgb(255 255 255 / 35%);
+}
+
+.mx_SetkaWallpaperVCard_active {
+    border-color: var(--setka-accent-user, #7c5cff) !important;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--setka-accent-user, #7c5cff) 34%, transparent);
+    animation: mx_SetkaWallpaperCardPop 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes mx_SetkaWallpaperCardPop {
+    0% {
+        transform: scale(0.94);
+    }
+    60% {
+        transform: scale(1.06);
+    }
+    100% {
+        transform: scale(1);
+    }
+}
+
+.mx_SetkaWallpaperVCard_emoji {
+    font-size: 24px;
+    line-height: 1;
+    filter: drop-shadow(0 2px 6px rgb(0 0 0 / 35%));
+}
+
+.mx_SetkaWallpaperVCard_add {
+    border-style: dashed;
+    border-color: rgb(255 255 255 / 32%);
+    background: rgb(255 255 255 / 5%);
+}
+
+.mx_SetkaWallpaperVCard_plus {
+    font-size: 26px;
+    font-weight: 500;
+    color: rgb(255 255 255 / 86%);
+}
+
+.mx_SetkaWallpaperEditor {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: min(460px, 86vw);
+}
+
+.mx_SetkaWallpaperEditor_preview {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px;
+    min-height: 120px;
+    justify-content: center;
+    border-radius: 16px;
+    border: 1px solid rgb(255 255 255 / 16%);
+}
+
+.mx_SetkaWallpaperEditor_block,
+.mx_SetkaWallpaperEditor_section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    border: 1px solid rgb(255 255 255 / 10%);
+    background: rgb(255 255 255 / 4%);
+}
+
+.mx_SetkaWallpaperEditor_colorChip,
+.mx_SetkaWallpaperEditor_toneChip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    border: 1px solid rgb(255 255 255 / 14%);
+    background: rgb(255 255 255 / 6%);
+    font: var(--cpd-font-body-xs-semibold);
+    color: var(--cpd-color-text-primary);
+    cursor: pointer;
+}
+
+.mx_SetkaWallpaperEditor_colorChip input[type="color"] {
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+}
+
+.mx_SetkaWallpaperEditor_label {
+    font: var(--cpd-font-body-xs-semibold);
+    color: var(--cpd-color-text-secondary);
+}
+
+.mx_SetkaWallpaperEditor_chips,
+.mx_SetkaWallpaperEditor_swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.mx_SetkaWallpaperEditor_swatch {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 2px solid rgb(255 255 255 / 22%);
+    cursor: pointer;
+    transition: transform 120ms ease;
+}
+
+.mx_SetkaWallpaperEditor_swatch:hover {
+    transform: scale(1.1);
+}
+
+.mx_SetkaNewYearBadge {
+    position: fixed;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 50;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, rgb(56 189 248 / 22%), rgb(139 92 246 / 26%));
+    border: 1px solid rgb(255 255 255 / 22%);
+    color: #fff;
+    font: var(--cpd-font-body-xs-semibold);
+    pointer-events: none;
+    box-shadow: 0 6px 18px rgb(0 0 0 / 24%);
 }

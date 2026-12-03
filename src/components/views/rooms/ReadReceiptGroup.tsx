@@ -162,7 +162,7 @@ export function ReadReceiptGroup({
     return (
         <div className="mx_EventTile_msgOption">
             <Tooltip
-                label={_t("timeline|read_receipt_title", { count: readReceipts.length })}
+                description={_t("timeline|read_receipt_title", { count: readReceipts.length })}
                 caption={tooltipText}
                 placement="top-end"
             >

@@ -92,7 +92,7 @@ function getVisibleFilterIds(): FilterId[] {
     return areSectionsEnabled ? filterIds.filter((id) => !SECTION_ONLY_FILTER_IDS.has(id)) : filterIds;
 }
 
-const MAX_CACHED_ROOM_ITEM_VMS = 120;
+const MAX_CACHED_ROOM_ITEM_VMS = 400;
 
 const TAG_TO_TITLE_MAP: Record<string, string> = {
     [DefaultTagID.Favourite]: _t("room_list|section|favourites"),
@@ -112,6 +112,8 @@ export class RoomListViewModel
      */
     private sections: Section[] = [];
     private lastActiveRoomPosition: StickyRoomPosition | undefined = undefined;
+    private cachedRoomIds: string[] | null = null;
+    private cachedRoomIdsSource: RoomsResult | null = null;
 
     // Child view model management
     private readonly roomItemViewModels = new Map<string, RoomListItemViewModel>();
@@ -317,7 +319,12 @@ export class RoomListViewModel
      * Get the ordered list of room IDs.
      */
     public get roomIds(): string[] {
-        return this.roomsResult.sections.flatMap((section) => section.rooms).map((room) => room.roomId);
+        if (this.cachedRoomIds && this.cachedRoomIdsSource === this.roomsResult) {
+            return this.cachedRoomIds;
+        }
+        this.cachedRoomIdsSource = this.roomsResult;
+        this.cachedRoomIds = this.roomsResult.sections.flatMap((section) => section.rooms).map((room) => room.roomId);
+        return this.cachedRoomIds;
     }
 
     /**

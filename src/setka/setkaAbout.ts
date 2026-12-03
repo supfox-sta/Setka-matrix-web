@@ -4,7 +4,7 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
 */
 
 export const SETKA_WEB_CLIENT_NAME = "Сетка Matrix Web";
-export const SETKA_WEB_CLIENT_VERSION = "26.09.04";
+export const SETKA_WEB_CLIENT_VERSION = "26.12.03";
 
 export type SetkaAboutCardKind = "telegram" | "matrix";
 

@@ -7,6 +7,7 @@
 
 import { type ChangeEvent, type KeyboardEvent } from "react";
 import { logger } from "matrix-js-sdk/src/logger";
+import { type MatrixEvent } from "matrix-js-sdk/src/matrix";
 import {
     percentageOf,
     BaseViewModel,
@@ -18,6 +19,7 @@ import { type Playback } from "../../../../../audio/Playback";
 import { UPDATE_EVENT } from "../../../../../stores/AsyncStore";
 import { getKeyBindingsManager } from "../../../../../KeyBindingsManager";
 import { KeyBindingAction } from "../../../../../accessibility/KeyboardShortcuts";
+import { setkaMediaPlayerStore } from "../../../../../setka/setkaMediaPlayerStore";
 
 /**
  * The number of seconds to skip when the user presses the left or right arrow keys.
@@ -33,6 +35,7 @@ interface Props {
      * Optional name of the media being played.
      */
     mediaName?: string;
+    mxEvent?: MatrixEvent;
 }
 
 /**
@@ -136,6 +139,13 @@ export class AudioPlayerViewModel
 
     public togglePlay = async (): Promise<void> => {
         await this.props.playback.toggle();
+        if (this.props.mxEvent) {
+            setkaMediaPlayerStore.activateAudioPlayback(
+                this.props.playback,
+                this.props.mxEvent,
+                this.props.mediaName || "Аудио",
+            );
+        }
     };
 
     public onSeekbarChange = async (ev: ChangeEvent<HTMLInputElement>): Promise<void> => {

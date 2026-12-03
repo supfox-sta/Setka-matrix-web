@@ -110,8 +110,8 @@ function SentReceipt({ messageState }: Readonly<SentReceiptProps>): JSX.Element 
     return (
         <div className="mx_EventTile_msgOption">
             <div className="mx_ReadReceiptGroup">
-                <Tooltip label={label} placement="top-end">
-                    <div className="mx_ReadReceiptGroup_button" role="status">
+                <Tooltip description={label} placement="top-end">
+                    <div className="mx_ReadReceiptGroup_button" role="status" aria-label={label}>
                         <span className="mx_ReadReceiptGroup_container">{icon}</span>
                     </div>
                 </Tooltip>

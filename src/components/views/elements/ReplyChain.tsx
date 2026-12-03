@@ -84,18 +84,34 @@ export default class ReplyChain extends React.Component<IProps, IState> {
         return MatrixClientPeg.safeGet();
     }
 
+    private expandableQuoteRaf: number | null = null;
+
     public componentDidMount(): void {
         this.unmounted = false;
         this.initialize();
-        this.trySetExpandableQuotes();
+        this.scheduleTrySetExpandableQuotes();
     }
 
     public componentDidUpdate(): void {
-        this.trySetExpandableQuotes();
+        this.scheduleTrySetExpandableQuotes();
     }
 
     public componentWillUnmount(): void {
         this.unmounted = true;
+        if (this.expandableQuoteRaf !== null) {
+            window.cancelAnimationFrame(this.expandableQuoteRaf);
+            this.expandableQuoteRaf = null;
+        }
+    }
+
+    private scheduleTrySetExpandableQuotes(): void {
+        if (this.props.isQuoteExpanded !== undefined || this.expandableQuoteRaf !== null) return;
+        this.expandableQuoteRaf = window.requestAnimationFrame(() => {
+            this.expandableQuoteRaf = null;
+            if (!this.unmounted) {
+                this.trySetExpandableQuotes();
+            }
+        });
     }
 
     private trySetExpandableQuotes(): void {

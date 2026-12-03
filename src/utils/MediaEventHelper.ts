@@ -15,6 +15,7 @@ import { type Media, mediaFromContent } from "../customisations/Media";
 import { decryptFile } from "./DecryptFile";
 import { type IDestroyable } from "./IDestroyable";
 import { getBlobSafeMimeType } from "./blobs.ts";
+import { readPersistentMediaBlob, writePersistentMediaBlob } from "../setka/setkaPersistentMediaCache";
 
 // Bounded in-memory LRU cache for fetched/decrypted media blobs so scrolling or switching rooms
 // does not re-download or re-decrypt the same media.
@@ -99,18 +100,21 @@ export class MediaEventHelper implements IDestroyable {
     private fetchSource = (): Promise<Blob> => {
         const content = this.event.getContent<MediaEventContent>();
         const cacheKey = `${this.media.srcMxc}|${this.media.isEncrypted ? content.file?.url ?? "" : ""}`;
-        return getOrCacheBlob(mediaBlobCache, cacheKey, () => {
-            if (this.media.isEncrypted) {
-                return decryptFile(content.file, content.info);
-            }
+        return getOrCacheBlob(mediaBlobCache, cacheKey, async () => {
+            const persistentKey = `media:${cacheKey}`;
+            const cached = await readPersistentMediaBlob(persistentKey);
+            if (cached) return cached;
 
-            return (
-                this.media
-                    .downloadSource()
-                    .then((r: Response) => r.blob())
-                    // Set the mime type from the event info on the blob
-                    .then((blob: Blob) => blob.slice(0, blob.size, getBlobSafeMimeType(content.info?.mimetype ?? blob.type)))
-            );
+            const blob = this.media.isEncrypted
+                ? await decryptFile(content.file, content.info)
+                : await this.media
+                      .downloadSource()
+                      .then((r: Response) => r.blob())
+                      // Set the mime type from the event info on the blob
+                      .then((b: Blob) => b.slice(0, b.size, getBlobSafeMimeType(content.info?.mimetype ?? b.type)));
+
+            void writePersistentMediaBlob(persistentKey, blob);
+            return blob;
         });
     };
 
@@ -120,28 +124,34 @@ export class MediaEventHelper implements IDestroyable {
         const content = this.event.getContent<ImageContent>();
         const thumbMxc = this.media.thumbnailMxc ?? "";
         const cacheKey = `${thumbMxc}|${this.media.isEncrypted ? content.info?.thumbnail_file?.url ?? "" : ""}`;
-        return getOrCacheBlob(mediaThumbBlobCache, cacheKey, () => {
+        return getOrCacheBlob(mediaThumbBlobCache, cacheKey, async () => {
+            const persistentKey = `thumb:${cacheKey}`;
+            const cached = await readPersistentMediaBlob(persistentKey);
+            if (cached) return cached;
+
+            let blob: Blob | null = null;
             if (this.media.isEncrypted) {
                 if (content.info?.thumbnail_file) {
-                    return decryptFile(content.info.thumbnail_file, content.info.thumbnail_info);
+                    blob = await decryptFile(content.info.thumbnail_file, content.info.thumbnail_info);
                 } else {
                     // "Should never happen"
                     logger.warn("Media claims to have thumbnail and is encrypted, but no thumbnail_file found");
-                    return Promise.resolve(null);
+                    return null;
                 }
-            }
+            } else {
+                const thumbnailHttp = this.media.thumbnailHttp;
+                if (!thumbnailHttp) return null;
 
-            const thumbnailHttp = this.media.thumbnailHttp;
-            if (!thumbnailHttp) return Promise.resolve(null);
-
-            return (
-                fetch(thumbnailHttp)
+                blob = await fetch(thumbnailHttp)
                     .then((r: Response) => r.blob())
                     // Set the mime type from the event info on the blob
-                    .then((blob: Blob) =>
-                        blob.slice(0, blob.size, getBlobSafeMimeType(content.info?.thumbnail_info?.mimetype ?? blob.type)),
-                    )
-            );
+                    .then((b: Blob) =>
+                        b.slice(0, b.size, getBlobSafeMimeType(content.info?.thumbnail_info?.mimetype ?? b.type)),
+                    );
+            }
+
+            if (blob) void writePersistentMediaBlob(persistentKey, blob);
+            return blob;
         });
     };
 

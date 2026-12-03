@@ -3,7 +3,7 @@ Copyright 2026 Setka Matrix
 SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
 */
 
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { type MatrixClient } from "matrix-js-sdk/src/matrix";
 
 import {
@@ -12,6 +12,36 @@ import {
     mxcToDownloadUrl,
     mxcToThumbnailUrl,
 } from "./setkaMxcMediaUtils";
+import { getCachedAuthedAvatarUrl, resolveAuthedAvatarFallbackUrl } from "./setkaAuthedAvatarCache";
+
+function useAuthedSetkaMediaUrl(client: MatrixClient, url: string | null | undefined): string | undefined {
+    const [resolvedUrl, setResolvedUrl] = useState<string | undefined>(() =>
+        url ? getCachedAuthedAvatarUrl(url) : undefined,
+    );
+
+    useEffect(() => {
+        if (!url) {
+            setResolvedUrl(undefined);
+            return;
+        }
+        const cached = getCachedAuthedAvatarUrl(url);
+        if (cached) {
+            setResolvedUrl(cached);
+            return;
+        }
+        let cancelled = false;
+        void resolveAuthedAvatarFallbackUrl(client, url).then((authed: string | null) => {
+            if (!cancelled) {
+                setResolvedUrl(authed ?? url);
+            }
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, [client, url]);
+
+    return resolvedUrl;
+}
 
 interface BackgroundProps {
     client: MatrixClient;
@@ -24,7 +54,7 @@ interface BackgroundProps {
     method?: string;
 }
 
-/** Renders image or looping video for Setka profile/cover MXC URLs. */
+/** Renders image, animated GIF, or looping video for Setka profile/cover MXC URLs with auth support. */
 export const SetkaMxcBackground: React.FC<BackgroundProps> = ({
     client,
     mxc,
@@ -32,20 +62,25 @@ export const SetkaMxcBackground: React.FC<BackgroundProps> = ({
     forceVideo = false,
 }) => {
     const downloadUrl = useMemo(() => mxcToDownloadUrl(client, mxc), [client, mxc]);
+    const authedUrl = useAuthedSetkaMediaUrl(client, downloadUrl);
     const [preferVideo, setPreferVideo] = useState(() => forceVideo || isSetkaMxcVideo(mxc));
+
+    useEffect(() => {
+        if (forceVideo) setPreferVideo(true);
+    }, [forceVideo]);
 
     const onImageError = useCallback(() => {
         markSetkaMxcAsVideo(mxc);
         setPreferVideo(true);
     }, [mxc]);
 
-    if (!downloadUrl) return null;
+    if (!authedUrl) return null;
 
     if (preferVideo) {
         return (
             <video
                 className={className}
-                src={downloadUrl}
+                src={authedUrl}
                 autoPlay
                 loop
                 muted
@@ -55,7 +90,7 @@ export const SetkaMxcBackground: React.FC<BackgroundProps> = ({
         );
     }
 
-    return <img className={className} src={downloadUrl} alt="" aria-hidden onError={onImageError} />;
+    return <img className={className} src={authedUrl} alt="" aria-hidden onError={onImageError} />;
 };
 
 interface AvatarProps {
@@ -77,6 +112,8 @@ export const SetkaMxcAvatar: React.FC<AvatarProps> = ({
     const thumbnailUrl = useMemo(() => mxcToThumbnailUrl(client, mxc, size, size, "crop"), [client, mxc, size]);
     const downloadUrl = useMemo(() => mxcToDownloadUrl(client, mxc), [client, mxc]);
     const [preferVideo, setPreferVideo] = useState(() => forceVideo || isSetkaMxcVideo(mxc));
+    const authedThumbUrl = useAuthedSetkaMediaUrl(client, !preferVideo ? thumbnailUrl : undefined);
+    const authedVideoUrl = useAuthedSetkaMediaUrl(client, preferVideo ? downloadUrl : undefined);
 
     const onImageError = useCallback(() => {
         markSetkaMxcAsVideo(mxc);
@@ -86,11 +123,11 @@ export const SetkaMxcAvatar: React.FC<AvatarProps> = ({
     if (!thumbnailUrl && !downloadUrl) return null;
 
     if (preferVideo) {
-        if (!downloadUrl) return null;
+        if (!authedVideoUrl) return null;
         return (
             <video
                 className={className}
-                src={downloadUrl}
+                src={authedVideoUrl}
                 autoPlay
                 loop
                 muted
@@ -100,20 +137,7 @@ export const SetkaMxcAvatar: React.FC<AvatarProps> = ({
         );
     }
 
-    if (!thumbnailUrl) {
-        if (!downloadUrl) return null;
-        return (
-            <video
-                className={className}
-                src={downloadUrl}
-                autoPlay
-                loop
-                muted
-                playsInline
-                aria-hidden
-            />
-        );
-    }
+    if (!authedThumbUrl) return null;
 
-    return <img className={className} src={thumbnailUrl} alt="" aria-hidden onError={onImageError} />;
+    return <img className={className} src={authedThumbUrl} alt="" aria-hidden onError={onImageError} />;
 };

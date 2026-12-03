@@ -11,11 +11,13 @@ import FavouriteIcon from "@vector-im/compound-design-tokens/assets/web/icons/fa
 import SettingsIcon from "@vector-im/compound-design-tokens/assets/web/icons/settings";
 import SignOutIcon from "@vector-im/compound-design-tokens/assets/web/icons/sign-out";
 import LinkIcon from "@vector-im/compound-design-tokens/assets/web/icons/link";
+import DownloadIcon from "@vector-im/compound-design-tokens/assets/web/icons/download";
 import classNames from "classnames";
 
 import { _t } from "../languageHandler";
 import { useViewModel, type ViewModel } from "@element-hq/web-shared-components";
 import { type SetkaUserMenuSnapshot, type SetkaUserMenuViewModel } from "./SetkaUserMenuViewModel";
+import { SetkaMxcBackground } from "./SetkaMxcMedia";
 
 type Props = {
     vm: ViewModel<SetkaUserMenuSnapshot, SetkaUserMenuViewModel>;
@@ -23,13 +25,16 @@ type Props = {
 };
 
 export function SetkaUserMenu({ vm, className }: Props): JSX.Element {
-    const { userId, displayName, avatarUrl, expanded, open } = useViewModel(vm);
+    const { userId, displayName, avatarUrl, backgroundMxc, backgroundIsVideo, profileColor, expanded, open } =
+        useViewModel(vm);
 
     const trigger = (
         <button className="mx_SetkaUserMenu_trigger" aria-label={_t("menus|user_menu|title")} type="button">
             <Avatar id={userId} name={displayName} type="round" size="36px" src={avatarUrl} />
         </button>
     );
+
+    const hasProfileBg = Boolean(backgroundMxc || profileColor);
 
     return (
         <div className={classNames("mx_SetkaUserMenu", className)}>
@@ -43,7 +48,23 @@ export function SetkaUserMenu({ vm, className }: Props): JSX.Element {
                 side="right"
                 className="mx_SetkaUserMenu_container"
             >
-                <section className="mx_SetkaUserMenu_profile">
+                <section
+                    className={classNames("mx_SetkaUserMenu_profile", {
+                        mx_SetkaUserMenu_profile_hasBg: hasProfileBg,
+                    })}
+                    style={profileColor ? { backgroundColor: profileColor } : undefined}
+                >
+                    {backgroundMxc && (
+                        <>
+                            <SetkaMxcBackground
+                                client={vm.client}
+                                mxc={backgroundMxc}
+                                forceVideo={Boolean(backgroundIsVideo)}
+                                className="mx_SetkaUserMenu_profileBg"
+                            />
+                            <div className="mx_SetkaUserMenu_profileOverlay" aria-hidden="true" />
+                        </>
+                    )}
                     <Avatar id={userId} name={displayName} type="round" size="64px" src={avatarUrl} />
                     <Text className="mx_SetkaUserMenu_displayName" type="body" size="lg" weight="semibold" as="span">
                         {displayName}
@@ -61,12 +82,7 @@ export function SetkaUserMenu({ vm, className }: Props): JSX.Element {
                     />
                     <MenuItem Icon={FavouriteIcon} label={_t("setka|plus|title")} onSelect={vm.openSetkaPlus} />
                     <MenuItem Icon={LinkIcon} label={_t("setka|menu|invite")} onSelect={() => void vm.copyInviteLink()} />
-                    <span className="mx_SetkaUserMenu_subHeader">{_t("setka|menu|download")}</span>
-                    <MenuItem
-                        className="mx_SetkaUserMenu_subItem"
-                        label={_t("setka|menu|download_android")}
-                        onSelect={vm.openAndroidDownload}
-                    />
+                    <MenuItem Icon={DownloadIcon} label={_t("setka|menu|download")} onSelect={vm.openAndroidDownload} />
                     <MenuItem Icon={SettingsIcon} label={_t("setka|menu|settings")} onSelect={vm.openSettings} />
                     <MenuItem
                         Icon={SignOutIcon}

@@ -706,6 +706,17 @@ html[data-setka-client="true"] :is(.mx_MessagePanel_myReadMarker, .mx_RoomView_m
     height: 22px;
     margin: 6px 0;
     list-style: none;
+    overflow: hidden;
+    transition: height 180ms ease, margin 180ms ease, opacity 180ms ease;
+}
+
+html[data-setka-client="true"] :is(.mx_MessagePanel_myReadMarker, .mx_RoomView_myReadMarker):not(:has(hr[style*="opacity: 1"])) {
+    height: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    opacity: 0;
+    pointer-events: none;
 }
 
 html[data-setka-client="true"] :is(.mx_MessagePanel_myReadMarker, .mx_RoomView_myReadMarker) hr {
@@ -719,8 +730,6 @@ html[data-setka-client="true"] :is(.mx_MessagePanel_myReadMarker, .mx_RoomView_m
     opacity: 0.7;
 }
 
-/* the label exists only while Element itself still shows the marker (it fades the hr out via inline opacity) */
-/* constant height: toggling display here shifted the timeline and made scrolling jump */
 html[data-setka-client="true"] .mx_MessagePanel_myReadMarker:not(:has(hr[style*="opacity: 1"]))::after {
     opacity: 0;
 }

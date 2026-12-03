@@ -300,6 +300,8 @@ export interface IRoomState {
 
     /** Setka: full-screen overlay while timeline reloads after room switch. */
     setkaTimelineLoading?: boolean;
+    /** Setka: collapse top call/lobby pane in video rooms so chat can take full height. */
+    setkaCallCollapsed?: boolean;
 }
 
 interface LocalRoomViewProps {
@@ -517,6 +519,7 @@ export class RoomView extends React.Component<IRoomProps, IRoomState> {
             viewRoomOpts: { buttons: [] },
             isRoomEncrypted: null,
             setkaTimelineLoading: false,
+            setkaCallCollapsed: false,
         };
     }
 
@@ -2714,6 +2717,7 @@ export class RoomView extends React.Component<IRoomProps, IRoomState> {
         const mainClasses = classNames("mx_RoomView", {
             mx_RoomView_inCall: Boolean(activeCall),
             mx_RoomView_setkaCall: setkaCallLayout,
+            mx_RoomView_setkaCall_collapsed: setkaCallLayout && Boolean(this.state.setkaCallCollapsed),
             mx_RoomView_immersive: mainSplitContentType !== MainSplitContentType.Timeline,
         });
 
@@ -2767,12 +2771,26 @@ export class RoomView extends React.Component<IRoomProps, IRoomState> {
                 mainSplitContentClassName = "mx_MainSplit_call";
                 mainSplitBody = (
                     <>
+                        {isSetkaHomeserver(this.context.client) && <SetkaMiniPlayer room={this.state.room} />}
                         <CallView
                             room={this.state.room}
                             resizing={this.state.resizing}
                             role="main"
                             onClose={this.onCallClose}
                         />
+                        {isSetkaHomeserver(this.context.client) && (
+                            <div className="mx_SetkaCallCollapseBar">
+                                <button
+                                    type="button"
+                                    className="mx_SetkaCallCollapseBtn"
+                                    onClick={() =>
+                                        this.setState((prev) => ({ setkaCallCollapsed: !prev.setkaCallCollapsed }))
+                                    }
+                                >
+                                    {this.state.setkaCallCollapsed ? "▼ Показать звонок" : "▲ Свернуть звонок"}
+                                </button>
+                            </div>
+                        )}
                         {previewBar}
                     </>
                 );

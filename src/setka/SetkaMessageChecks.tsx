@@ -43,7 +43,7 @@ export function SetkaMessageChecks({
 
     if (eventSendStatus === EventStatus.NOT_SENT) {
         return (
-            <Tooltip label="Не отправлено">
+            <Tooltip description="Не отправлено">
                 <span className="mx_SetkaChecks mx_SetkaChecks_failed" role="status" aria-label="Не отправлено">
                     <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                         <circle cx="8" cy="8" r="6.5" stroke="currentColor" strokeWidth="1.5" />
@@ -62,7 +62,7 @@ export function SetkaMessageChecks({
 
     if (isSending) {
         return (
-            <Tooltip label="Отправка…">
+            <Tooltip description="Отправка…">
                 <span className="mx_SetkaChecks mx_SetkaChecks_sending" role="status" aria-label="Отправка">
                     <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                         <circle cx="8" cy="8" r="6" stroke="currentColor" strokeWidth="1.4" />
@@ -82,7 +82,7 @@ export function SetkaMessageChecks({
     if (isReadByOthers) {
         const label = buildReadTooltip(readReceipts);
         return (
-            <Tooltip label={label}>
+            <Tooltip description={label}>
                 <span className="mx_SetkaChecks mx_SetkaChecks_read" role="status" aria-label={label}>
                     <svg width="17" height="13" viewBox="0 0 18 14" fill="none" aria-hidden="true">
                         <path
@@ -106,7 +106,7 @@ export function SetkaMessageChecks({
     }
 
     return (
-        <Tooltip label="Отправлено">
+        <Tooltip description="Отправлено">
             <span className="mx_SetkaChecks mx_SetkaChecks_sent" role="status" aria-label="Отправлено">
                 <svg width="14" height="13" viewBox="0 0 14 14" fill="none" aria-hidden="true">
                     <path

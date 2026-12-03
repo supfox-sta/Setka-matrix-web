@@ -8,7 +8,7 @@ Please see LICENSE files in the repository root for full details.
 
 import React, { type JSX, useEffect } from "react";
 import { logger } from "matrix-js-sdk/src/logger";
-import { type IContent } from "matrix-js-sdk/src/matrix";
+import { type IContent, type MatrixEvent } from "matrix-js-sdk/src/matrix";
 import { type MediaEventContent } from "matrix-js-sdk/src/types";
 import { AudioPlayerView, useCreateAutoDisposedViewModel } from "@element-hq/web-shared-components";
 
@@ -38,6 +38,14 @@ export default class MAudioBody extends React.PureComponent<IBodyProps, IState> 
     public state: IState = {};
 
     public async componentDidMount(): Promise<void> {
+        const eventId = this.props.mxEvent.getId();
+        const existingPlayback = eventId ? setkaMediaPlayerStore.getActivePlayback(eventId) : undefined;
+        if (existingPlayback) {
+            this.setState({ playback: existingPlayback });
+            this.onMount(existingPlayback);
+            return;
+        }
+
         let buffer: ArrayBuffer;
         try {
             try {
@@ -136,6 +144,7 @@ export default class MAudioBody extends React.PureComponent<IBodyProps, IState> 
                         undefined,
                         false,
                     )}
+                    mxEvent={this.props.mxEvent}
                 />
                 {this.showFileBody && renderMBody({ ...this.props, showFileInfo: false }, FileBodyFactory)}
             </span>
@@ -152,16 +161,17 @@ interface AudioPlayerProps {
      * The name of the media being played
      */
     mediaName: string;
+    mxEvent?: MatrixEvent;
 }
 
 /**
  * AudioPlayer component that initializes the AudioPlayerViewModel and renders the AudioPlayerView.
  */
-function AudioPlayer({ playback, mediaName }: AudioPlayerProps): JSX.Element {
-    const vm = useCreateAutoDisposedViewModel(() => new AudioPlayerViewModel({ playback, mediaName }));
+function AudioPlayer({ playback, mediaName, mxEvent }: AudioPlayerProps): JSX.Element {
+    const vm = useCreateAutoDisposedViewModel(() => new AudioPlayerViewModel({ playback, mediaName, mxEvent }));
     useEffect(() => {
-        vm.setProps({ playback, mediaName });
-    }, [playback, mediaName, vm]);
+        vm.setProps({ playback, mediaName, mxEvent });
+    }, [playback, mediaName, mxEvent, vm]);
 
     return <AudioPlayerView vm={vm} />;
 }

@@ -34,19 +34,23 @@ const SetkaVideoNotePlayer: React.FC<PlayerProps> = ({ mxEvent, mediaEventHelper
         let cancelled = false;
 
         const load = async (): Promise<void> => {
-            if (mediaEventHelper) {
-                const resolved = await mediaEventHelper.sourceUrl.value;
-                if (!cancelled) setSrc(resolved);
-                return;
-            }
+            try {
+                if (mediaEventHelper) {
+                    const resolved = await mediaEventHelper.sourceUrl.value;
+                    if (!cancelled) setSrc(resolved);
+                    return;
+                }
 
-            const content = mxEvent.getContent();
-            const url = content.url as string | undefined;
-            if (!url) {
+                const content = mxEvent.getContent();
+                const url = content.url as string | undefined;
+                if (!url) {
+                    if (!cancelled) setSrc(null);
+                    return;
+                }
+                if (!cancelled) setSrc(mediaFromMxc(url).srcHttp);
+            } catch {
                 if (!cancelled) setSrc(null);
-                return;
             }
-            if (!cancelled) setSrc(mediaFromMxc(url).srcHttp);
         };
 
         void load();
@@ -111,6 +115,7 @@ const SetkaVideoNotePlayer: React.FC<PlayerProps> = ({ mxEvent, mediaEventHelper
     useEffect(() => {
         const video = videoRef.current;
         if (!video) return;
+        let isCleaningUp = false;
 
         const onPlay = (): void => {
             setPlaying(true);
@@ -122,10 +127,30 @@ const SetkaVideoNotePlayer: React.FC<PlayerProps> = ({ mxEvent, mediaEventHelper
             }
         };
         const onPause = (): void => {
+            if (isCleaningUp) return;
             setPlaying(false);
             setkaMediaPlayerStore.updateVideoPlaying(false);
         };
-        const onLoaded = (): void => setDuration(video.duration || 0);
+        const onLoaded = (): void => {
+            setDuration(video.duration || 0);
+            const activeSession = setkaMediaPlayerStore.getSession();
+            const eventId = mxEvent.getId();
+            if (
+                activeSession &&
+                eventId &&
+                activeSession.eventId === eventId &&
+                activeSession.detached &&
+                activeSession.playing
+            ) {
+                const resumeTime = activeSession.videoElement?.currentTime ?? activeSession.detachedTime ?? 0;
+                if (Number.isFinite(resumeTime) && resumeTime > 0) {
+                    video.currentTime = resumeTime;
+                }
+                void video.play().catch(() => {
+                    /* autoplay policy */
+                });
+            }
+        };
         const onTimeUpdate = (): void => {
             if (!isScrubbing && video.duration > 0) {
                 setProgress(video.currentTime / video.duration);
@@ -148,6 +173,11 @@ const SetkaVideoNotePlayer: React.FC<PlayerProps> = ({ mxEvent, mediaEventHelper
         video.addEventListener("ended", onEnded);
 
         return () => {
+            isCleaningUp = true;
+            const eventId = mxEvent.getId();
+            if (eventId && !video.paused && !video.ended) {
+                setkaMediaPlayerStore.detachVideoNote(eventId, video.currentSrc || video.src, video.currentTime);
+            }
             video.removeEventListener("play", onPlay);
             video.removeEventListener("pause", onPause);
             video.removeEventListener("loadedmetadata", onLoaded);
@@ -170,7 +200,7 @@ const SetkaVideoNotePlayer: React.FC<PlayerProps> = ({ mxEvent, mediaEventHelper
     const dashOffset = RING_CIRCUMFERENCE * (1 - progress);
 
     return (
-        <div className="mx_SetkaVideoNote">
+        <div className={"mx_SetkaVideoNote" + (playing ? " mx_SetkaVideoNote_playing" : "")}>
             <div className="mx_SetkaVideoNote_shell">
                 <button
                     type="button"

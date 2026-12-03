@@ -18,6 +18,8 @@ export interface SetkaAppearanceSettings {
     interfaceColor: string;
     /** When false, panels use solid surfaces without blur. */
     glassEnabled: boolean;
+    /** Subtle cursor-following highlight on glass surfaces. */
+    cursorGlow: boolean;
 }
 
 export const SETKA_APPEARANCE_DEFAULTS: SetkaAppearanceSettings = {
@@ -26,6 +28,7 @@ export const SETKA_APPEARANCE_DEFAULTS: SetkaAppearanceSettings = {
     accentColor: "#e53935",
     interfaceColor: "#2c2c34",
     glassEnabled: true,
+    cursorGlow: true,
 };
 
 export const SETKA_INTERFACE_PRESETS = [
@@ -99,6 +102,7 @@ export function readSetkaAppearance(): SetkaAppearanceSettings {
                 SETKA_APPEARANCE_DEFAULTS.interfaceColor,
             ),
             glassEnabled: parsed.glassEnabled !== false,
+            cursorGlow: parsed.cursorGlow !== false,
         };
     } catch {
         return { ...SETKA_APPEARANCE_DEFAULTS };
@@ -112,6 +116,7 @@ export function writeSetkaAppearance(settings: SetkaAppearanceSettings): void {
         accentColor: normalizeHex(settings.accentColor, SETKA_APPEARANCE_DEFAULTS.accentColor),
         interfaceColor: normalizeHex(settings.interfaceColor, SETKA_APPEARANCE_DEFAULTS.interfaceColor),
         glassEnabled: settings.glassEnabled !== false,
+        cursorGlow: settings.cursorGlow !== false,
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
     setkaAppearanceStore.emit(SETKA_APPEARANCE_CHANGED, normalized);
@@ -140,6 +145,7 @@ export function applySetkaAppearanceToDocument(settings: SetkaAppearanceSettings
 
     root.dataset.setkaBlur = settings.glassEnabled && settings.blurPx > 0 ? "on" : "off";
     root.dataset.setkaGlass = settings.glassEnabled ? "on" : "off";
+    root.dataset.setkaCursorGlow = settings.cursorGlow !== false ? "on" : "off";
     if (!settings.glassEnabled) {
         root.style.setProperty("--setka-glass-alpha", "1");
         root.style.setProperty("--setka-glass-alpha-2", "1");

@@ -55,7 +55,7 @@ export function FileBodyFactory({
                 mxEvent,
                 mediaEventHelper,
                 forExport,
-                showFileInfo: setkaRoomDownload ? false : showFileInfo,
+                showFileInfo,
                 setkaRoomDownload,
                 timelineRenderingType,
                 refIFrame,
@@ -68,7 +68,7 @@ export function FileBodyFactory({
             mxEvent,
             mediaEventHelper,
             forExport,
-            showFileInfo: setkaRoomDownload ? false : showFileInfo,
+            showFileInfo,
             setkaRoomDownload,
             timelineRenderingType,
         });

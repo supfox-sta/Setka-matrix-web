@@ -90,3 +90,334 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
     border-color: var(--cpd-color-border-accent);
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--setka-accent-user, var(--cpd-color-bg-accent-rest)) 35%, transparent);
 }
+
+.mx_SetkaAppearanceSettings_hexField {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.mx_SetkaAppearanceSettings_hexLabel {
+    font: var(--cpd-font-body-xs-regular);
+    color: var(--cpd-color-text-secondary);
+}
+
+.mx_SetkaAppearanceSettings_hexInput {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 9px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--cpd-color-border-interactive-secondary);
+    background: rgb(255 255 255 / 5%);
+    color: var(--cpd-color-text-primary);
+    font: var(--cpd-font-body-md-regular);
+    outline: none;
+    transition: border-color 140ms ease;
+}
+
+.mx_SetkaAppearanceSettings_hexInput:focus {
+    border-color: var(--setka-accent-user, #7c5cff);
+}
+
+.mx_SetkaAppearanceSettings_colorPlus {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 999px;
+    border: 1.5px dashed rgb(255 255 255 / 35%);
+    background: rgb(255 255 255 / 8%);
+    color: rgb(255 255 255 / 90%);
+    font-size: 18px;
+    font-weight: 600;
+    cursor: pointer;
+    overflow: hidden;
+    transition: transform 0.12s ease, background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.mx_SetkaAppearanceSettings_colorPlus:hover {
+    transform: scale(1.06);
+    background: rgb(255 255 255 / 15%);
+    border-color: rgb(255 255 255 / 60%);
+}
+
+.mx_SetkaAppearanceSettings_colorPlus input[type="color"] {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+    border: none;
+}
+
+/* Custom Telegram-style toggle switch & sliders */
+.mx_SetkaAppearanceSettings_switch,
+.mx_SetkaAppearanceSettings_toggle input[type="checkbox"] {
+    appearance: none;
+    -webkit-appearance: none;
+    position: relative;
+    width: 44px;
+    height: 24px;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 18%);
+    border: 1px solid rgb(255 255 255 / 16%);
+    cursor: pointer;
+    transition: background-color 180ms ease, border-color 180ms ease;
+    flex: 0 0 auto;
+}
+
+.mx_SetkaAppearanceSettings_switch::after,
+.mx_SetkaAppearanceSettings_toggle input[type="checkbox"]::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 2px 6px rgb(0 0 0 / 28%);
+    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mx_SetkaAppearanceSettings_switch:checked,
+.mx_SetkaAppearanceSettings_toggle input[type="checkbox"]:checked {
+    background: var(--setka-accent-user, #7c5cff);
+    border-color: transparent;
+}
+
+.mx_SetkaAppearanceSettings_switch:checked::after,
+.mx_SetkaAppearanceSettings_toggle input[type="checkbox"]:checked::after {
+    transform: translateX(20px);
+}
+
+.mx_SetkaAppearanceSettings_field input[type="range"] {
+    appearance: none;
+    -webkit-appearance: none;
+    height: 6px;
+    border-radius: 999px;
+    background: rgb(255 255 255 / 16%);
+    outline: none;
+}
+
+.mx_SetkaAppearanceSettings_field input[type="range"]::-webkit-slider-thumb {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--setka-accent-user, #7c5cff);
+    border: 2px solid #fff;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 35%);
+    cursor: pointer;
+    transition: transform 120ms ease;
+}
+
+.mx_SetkaAppearanceSettings_field input[type="range"]::-webkit-slider-thumb:hover {
+    transform: scale(1.12);
+}
+
+.mx_SetkaAppearancePreview {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px;
+    border-radius: 16px;
+    border: 1px solid rgb(255 255 255 / 14%);
+    background-color: var(--setka-wallpaper-color, #1b1438);
+    background-image: var(--setka-wallpaper-image, linear-gradient(155deg, #1b1438, #10182b));
+    background-size: var(--setka-wallpaper-size, cover);
+    background-repeat: var(--setka-wallpaper-repeat, no-repeat);
+    background-position: center;
+    overflow: hidden;
+    transition: background-color 360ms ease, border-color 240ms ease;
+}
+
+.mx_SetkaAppearancePreview_header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: 12px;
+    border: 1px solid rgb(255 255 255 / 14%);
+    font: var(--cpd-font-body-sm-semibold);
+    color: #fff;
+}
+
+.mx_SetkaAppearancePreview_dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+}
+
+.mx_SetkaAppearancePreview_bubbles {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.mx_SetkaAppearancePreview_bubbleIn,
+.mx_SetkaAppearancePreview_bubbleOut {
+    max-width: 78%;
+    padding: 7px 12px;
+    border-radius: 14px;
+    font: var(--cpd-font-body-sm-regular);
+    color: #fff;
+    border: 1px solid rgb(255 255 255 / 14%);
+}
+
+.mx_SetkaAppearancePreview_bubbleIn {
+    align-self: flex-start;
+    background: rgb(255 255 255 / 10%);
+}
+
+.mx_SetkaAppearancePreview_bubbleOut {
+    align-self: flex-end;
+}
+
+.mx_SetkaAppearancePreview_voice {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 7px 12px;
+    border-radius: 14px;
+    border: 1px solid rgb(255 255 255 / 14%);
+    color: #fff;
+}
+
+.mx_SetkaAppearancePreview_voicePlay {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    color: #fff;
+    padding-left: 2px;
+    flex: 0 0 auto;
+}
+
+.mx_SetkaAppearancePreview_voiceWave {
+    display: inline-flex;
+    align-items: center;
+    gap: 2.5px;
+    height: 18px;
+}
+
+.mx_SetkaAppearancePreview_voiceWave i {
+    display: block;
+    width: 2.5px;
+    border-radius: 2px;
+    background: rgb(255 255 255 / 78%);
+}
+
+.mx_SetkaAppearancePreview_voiceTime {
+    font: var(--cpd-font-body-xs-regular);
+    color: rgb(255 255 255 / 76%);
+    font-variant-numeric: tabular-nums;
+}
+
+.mx_SetkaPreviewChips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.mx_SetkaPreviewChip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    border: 1px solid rgb(255 255 255 / 14%);
+    background: rgb(255 255 255 / 6%);
+    color: rgb(255 255 255 / 80%);
+    font: var(--cpd-font-body-xs-semibold);
+    cursor: pointer;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 120ms ease;
+}
+
+.mx_SetkaPreviewChip:hover {
+    background: rgb(255 255 255 / 12%);
+    color: #fff;
+}
+
+.mx_SetkaPreviewChip_active {
+    background: color-mix(in srgb, var(--setka-accent-user, #7c5cff) 28%, rgb(255 255 255 / 10%));
+    border-color: var(--setka-accent-user, #7c5cff);
+    color: #fff;
+}
+
+.mx_SetkaPreviewFade {
+    animation: mx_SetkaPreviewFadeIn 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes mx_SetkaPreviewFadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.mx_SetkaAppearancePreview_panelBox {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px;
+    border-radius: 12px;
+    border: 1px solid rgb(255 255 255 / 14%);
+}
+
+.mx_SetkaAppearancePreview_rowActive,
+.mx_SetkaAppearancePreview_row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: 9px;
+    font: var(--cpd-font-body-xs-semibold);
+    color: #fff;
+}
+
+.mx_SetkaAppearancePreview_rowActive {
+    background: rgb(255 255 255 / 12%);
+    border-left: 2px solid;
+}
+
+.mx_SetkaAppearancePreview_row {
+    opacity: 0.72;
+}
+
+.mx_SetkaAppearancePreview_callTile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 18px;
+    border-radius: 14px;
+    background: rgb(16 12 30 / 68%);
+    border: 1.5px solid;
+    color: #fff;
+    font: var(--cpd-font-body-xs-semibold);
+}
+
+.mx_SetkaAppearancePreview_callAvatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    color: #fff;
+}

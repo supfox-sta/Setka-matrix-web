@@ -281,14 +281,25 @@ html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_EventTile
 }
 
 html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_EventTile_line.mx_EventTile_setkaMediaOnly .mx_SetkaBubbleMeta,
-html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"].mx_EventTile_sticker .mx_SetkaBubbleMeta,
-html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_EventTile_line.mx_EventTile_setkaVideoNote .mx_SetkaBubbleMeta {
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"].mx_EventTile_sticker .mx_SetkaBubbleMeta {
     position: absolute;
     right: 8px;
     bottom: 8px;
     padding: 2px 7px;
     border-radius: 999px;
     background: rgb(0 0 0 / 54%);
+    color: rgb(255 255 255 / 95%);
+}
+
+/* Place video-note timestamp pill on bottom-left so it never overlaps the bottom-right duration badge (e.g. 11s) */
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_EventTile_line.mx_EventTile_setkaVideoNote .mx_SetkaBubbleMeta {
+    position: absolute;
+    left: 8px;
+    right: auto;
+    bottom: 8px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgb(0 0 0 / 58%);
     color: rgb(255 255 255 / 95%);
 }
 
@@ -547,12 +558,147 @@ html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"][data-setka-en
 /* Live composer reply bar & action bar transitions */
 html[data-setka-client="true"] .mx_ReplyPreview {
     animation: mx_SetkaMsgInSelf 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    background: rgb(255 255 255 / 7%) !important;
+    background-color: rgb(255 255 255 / 7%) !important;
+    border: 1px solid rgb(255 255 255 / 12%) !important;
+    border-left: 3px solid var(--setka-accent-user, #7c3aed) !important;
+    border-radius: 12px !important;
+    margin: 2px 4px 6px !important;
+    backdrop-filter: none !important;
+}
+
+html[data-setka-client="true"][data-setka-theme-tone="light"] .mx_ReplyPreview {
+    background: rgb(0 0 0 / 5%) !important;
+    background-color: rgb(0 0 0 / 5%) !important;
+    border-color: rgb(0 0 0 / 10%) !important;
 }
 
 html[data-setka-client="true"] .mx_MessageActionBar {
+    z-index: 25 !important;
     transition: opacity 120ms ease, transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 html[data-setka-client="true"] .mx_RoomView_jumpToBottom {
     transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease;
+}
+
+/* 10. Tight Telegram gap between last message and composer */
+html[data-setka-client="true"] .mx_RoomView_MessageList {
+    padding-top: 24px !important;
+    padding-bottom: 2px !important;
+    margin-bottom: 0 !important;
+}
+
+html[data-setka-client="true"] .mx_RoomView_statusArea:not(.mx_RoomView_statusArea_expanded),
+html[data-setka-client="true"] .mx_RoomView_statusArea:not(.mx_RoomView_statusArea_expanded) .mx_RoomView_statusAreaBox {
+    min-height: 0 !important;
+    height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden;
+}
+
+html[data-setka-client="true"] .mx_RoomView_messagePanel .mx_WhoIsTypingTile {
+    padding-top: 4px !important;
+    padding-bottom: 2px !important;
+}
+
+html[data-setka-client="true"] .mx_RoomView_messagePanel .mx_WhoIsTypingTile:not(:has(.mx_WhoIsTypingTile_avatars)) {
+    padding: 0 !important;
+    min-height: 0 !important;
+    height: 0 !important;
+    overflow: hidden;
+}
+
+html[data-setka-client="true"] .mx_MessageComposer_wrapper {
+    margin-top: 0 !important;
+}
+
+/* 11. Audio, Voice & File cards inside Telegram bubbles (no harsh black/green box-in-box) */
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] :is(.mx_MAudioBody, .mx_MFileBody) .mx_MediaBody {
+    background: transparent !important;
+    background-color: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 4px 2px !important;
+    border-radius: 12px !important;
+    color: inherit !important;
+}
+
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_MAudioBody .mx_AudioPlayer_container {
+    background: transparent !important;
+    padding: 0 !important;
+    min-width: min(240px, 68vw);
+}
+
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] :is(.mx_MAudioBody, .mx_MVoiceMessageBody) .mx_PlayPauseButton {
+    background: color-mix(in srgb, var(--setka-accent-user, #7c3aed) 34%, rgb(255 255 255 / 16%)) !important;
+    border: 1px solid rgb(255 255 255 / 18%) !important;
+    color: #fff !important;
+    box-shadow: 0 2px 8px rgb(0 0 0 / 16%);
+}
+
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] :is(.mx_MAudioBody, .mx_MVoiceMessageBody) .mx_PlayPauseButton:hover {
+    background: color-mix(in srgb, var(--setka-accent-user, #7c3aed) 50%, rgb(255 255 255 / 22%)) !important;
+}
+
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_MAudioBody .mx_AudioPlayer_mediaName {
+    color: inherit !important;
+    font-weight: 500;
+}
+
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_MAudioBody :is(.mx_AudioPlayer_byline, .mx_Clock) {
+    color: rgb(255 255 255 / 72%) !important;
+}
+
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_MFileBody {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 2px 4px;
+}
+
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_MFileBody .mx_MediaBody {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_MFileBody .mx_MFileBody_download {
+    margin: 0 !important;
+    flex: 0 0 auto;
+}
+
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_MFileBody .mx_MFileBody_download > a,
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_MFileBody .mx_MFileBody_download > button,
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_MFileBody .mx_MediaBody > a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    background: color-mix(in srgb, var(--setka-accent-user, #7c3aed) 30%, rgb(255 255 255 / 14%)) !important;
+    border: 1px solid rgb(255 255 255 / 18%) !important;
+    color: inherit !important;
+    text-decoration: none !important;
+    transition: background-color 140ms ease, transform 140ms ease;
+}
+
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_MFileBody .mx_MFileBody_download > a:hover,
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_MFileBody .mx_MFileBody_download > button:hover,
+html[data-setka-client="true"] .mx_EventTile[data-layout="bubble"] .mx_MFileBody .mx_MediaBody > a:hover {
+    background: color-mix(in srgb, var(--setka-accent-user, #7c3aed) 48%, rgb(255 255 255 / 22%)) !important;
+    transform: scale(1.06);
+}
+
+html[data-setka-client="true"][data-setka-theme-tone="light"] .mx_EventTile[data-layout="bubble"] .mx_MFileBody .mx_MFileBody_download > a,
+html[data-setka-client="true"][data-setka-theme-tone="light"] .mx_EventTile[data-layout="bubble"] .mx_MFileBody .mx_MediaBody > a {
+    background: rgb(0 0 0 / 6%) !important;
+    border-color: rgb(0 0 0 / 10%) !important;
+}
+
+html[data-setka-client="true"][data-setka-theme-tone="light"] .mx_EventTile[data-layout="bubble"] .mx_MAudioBody :is(.mx_AudioPlayer_byline, .mx_Clock) {
+    color: rgb(24 24 34 / 65%) !important;
 }

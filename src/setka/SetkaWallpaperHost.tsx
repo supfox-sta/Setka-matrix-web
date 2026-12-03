@@ -4,7 +4,7 @@ Copyright 2026 Setka Matrix
 SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
 */
 
-import React, { useEffect, useLayoutEffect, useMemo, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { type MatrixClient } from "matrix-js-sdk/src/matrix";
 
 import { useTheme } from "../hooks/useTheme";
@@ -17,55 +17,121 @@ import {
 } from "./setkaWallpaperStore";
 import { getSetkaWallpaperImageObjectUrl } from "./setkaWallpaperImageDb";
 import { isSetkaHomeserver } from "./SetkaConfig";
-import { applySetkaAppearanceToDocument, readSetkaAppearance } from "./setkaAppearanceStore";
+import { applySetkaAppearanceToDocument, readSetkaAppearance, subscribeSetkaAppearance } from "./setkaAppearanceStore";
+import SetkaNewYearOverlay from "./SetkaNewYearOverlay";
 
 interface Props {
     client: MatrixClient;
     currentRoomId: string | null;
 }
 
-function applyWallpaperStyles(wallpaper: { backgroundImage?: string; backgroundColor?: string } | null): void {
+interface WallpaperCssSpec {
+    backgroundImage: string;
+    backgroundColor: string;
+    backgroundSize: string;
+    backgroundPosition: string;
+    backgroundRepeat: string;
+}
+
+function buildWallpaperCssSpec(
+    wallpaper: { backgroundImage?: string; backgroundColor?: string; accentColor?: string; isDarkOverride?: boolean } | null,
+    isDarkTheme = true,
+): WallpaperCssSpec | null {
+    if (!wallpaper?.backgroundImage && !wallpaper?.backgroundColor) {
+        return null;
+    }
+    const dark = wallpaper?.isDarkOverride ?? isDarkTheme;
+    const baseColor = wallpaper?.backgroundColor || (dark ? "#110d24" : "#efeaff");
+    const accent = wallpaper?.accentColor || "#7c5cff";
+    const topGradient = dark
+        ? `linear-gradient(145deg, color-mix(in srgb, ${accent} 22%, transparent) 0%, rgba(12, 9, 26, 0.28) 55%, rgba(56, 189, 248, 0.14) 100%)`
+        : `linear-gradient(145deg, color-mix(in srgb, ${accent} 14%, transparent) 0%, rgba(255, 255, 255, 0.22) 55%, rgba(56, 189, 248, 0.10) 100%)`;
+    const baseGradient = dark
+        ? `linear-gradient(160deg, ${baseColor} 0%, color-mix(in srgb, ${baseColor} 78%, #1e1640) 52%, color-mix(in srgb, ${baseColor} 82%, #0c1c36) 100%)`
+        : `linear-gradient(160deg, ${baseColor} 0%, #f5f0ff 52%, #eaf4ff 100%)`;
+
+    if (wallpaper.backgroundImage) {
+        const isSvgPattern = wallpaper.backgroundImage.startsWith("data:image/svg+xml");
+        return {
+            backgroundColor: baseColor,
+            backgroundImage: `${topGradient}, url("${wallpaper.backgroundImage}"), ${baseGradient}`,
+            backgroundSize: isSvgPattern ? "cover, 180px 180px, cover" : "cover, cover, cover",
+            backgroundPosition: "center, center, center",
+            backgroundRepeat: isSvgPattern ? "no-repeat, repeat, no-repeat" : "no-repeat",
+        };
+    }
+
+    return {
+        backgroundColor: baseColor,
+        backgroundImage: `${topGradient}, ${baseGradient}`,
+        backgroundSize: "cover, cover",
+        backgroundPosition: "center, center",
+        backgroundRepeat: "no-repeat",
+    };
+}
+
+function applyWallpaperStyles(
+    wallpaper: { backgroundImage?: string; backgroundColor?: string; accentColor?: string; isDarkOverride?: boolean } | null,
+    isDarkTheme = true,
+): WallpaperCssSpec | null {
     const root = document.documentElement;
     const body = document.body;
+    const spec = buildWallpaperCssSpec(wallpaper, isDarkTheme);
 
-    if (wallpaper?.backgroundImage) {
-        const imageValue = `url("${wallpaper.backgroundImage}")`;
-        root.style.setProperty("--setka-wallpaper-image", imageValue);
-        root.style.backgroundImage = imageValue;
-        root.style.backgroundSize = "cover";
-        root.style.backgroundPosition = "center";
+    if (spec) {
+        root.style.setProperty("--setka-wallpaper-image", spec.backgroundImage);
+        root.style.setProperty("--setka-wallpaper-color", spec.backgroundColor);
+        root.style.setProperty("--setka-wallpaper-size", spec.backgroundSize);
+        root.style.setProperty("--setka-wallpaper-repeat", spec.backgroundRepeat);
+        root.style.backgroundImage = spec.backgroundImage;
+        root.style.backgroundSize = spec.backgroundSize;
+        root.style.backgroundPosition = spec.backgroundPosition;
         root.style.backgroundAttachment = "scroll";
-        root.style.backgroundRepeat = "no-repeat";
+        root.style.backgroundRepeat = spec.backgroundRepeat;
+        root.style.backgroundColor = spec.backgroundColor;
     } else {
         root.style.removeProperty("--setka-wallpaper-image");
+        root.style.removeProperty("--setka-wallpaper-color");
+        root.style.removeProperty("--setka-wallpaper-size");
+        root.style.removeProperty("--setka-wallpaper-repeat");
         root.style.backgroundImage = "";
         root.style.backgroundSize = "";
         root.style.backgroundPosition = "";
         root.style.backgroundAttachment = "";
         root.style.backgroundRepeat = "";
-    }
-
-    if (wallpaper?.backgroundColor) {
-        root.style.setProperty("--setka-wallpaper-color", wallpaper.backgroundColor);
-        root.style.backgroundColor = wallpaper.backgroundColor;
-    } else {
-        root.style.removeProperty("--setka-wallpaper-color");
         root.style.backgroundColor = "";
     }
 
-    root.dataset.setkaWallpaper = wallpaper?.backgroundImage || wallpaper?.backgroundColor ? "on" : "off";
+    root.dataset.setkaWallpaper = spec ? "on" : "off";
 
     if (body) {
         body.style.backgroundColor = "transparent";
         body.style.backgroundImage = "none";
     }
+
+    return spec;
 }
+
+const GLASS_GLOW_SELECTOR = [
+    ".mx_RoomHeader",
+    ".mx_MessageComposer_wrapper",
+    ".mx_LeftPanel_container",
+    ".mx_SpacePanel",
+    ".mx_Dialog",
+    ".mx_SetkaUserMenu_container",
+    ".mx_SetkaCallCollapseBtn",
+    ".mx_SetkaWallpaperVCard",
+    ".mx_SetkaPreviewChip",
+    ".mx_SetkaCard",
+    ".mx_SetkaAppearancePreview",
+].join(", ");
 
 const SetkaWallpaperHost: React.FC<Props> = ({ client, currentRoomId }) => {
     const themeState = useTheme();
     const enabled = isSetkaHomeserver(client);
     const isDarkTheme = themeState.theme.includes("dark");
     const [revision, setRevision] = useState(0);
+    const [cursorGlow, setCursorGlow] = useState(() => readSetkaAppearance().cursorGlow !== false);
     const [customImageState, setCustomImageState] = useState<{ imageId: string | null; url: string | null }>({
         imageId: null,
         url: null,
@@ -86,6 +152,59 @@ const SetkaWallpaperHost: React.FC<Props> = ({ client, currentRoomId }) => {
             applyWallpaperStyles(null);
         };
     }, []);
+
+    useEffect(() => {
+        if (!enabled) return;
+        return subscribeSetkaAppearance((next) => setCursorGlow(next.cursorGlow !== false));
+    }, [enabled]);
+
+    useEffect(() => {
+        if (!enabled || !cursorGlow) return;
+        let rafId = 0;
+        let lastEl: HTMLElement | null = null;
+        let lastX = 0;
+        let lastY = 0;
+
+        const clearGlow = (): void => {
+            if (lastEl) {
+                lastEl.classList.remove("mx_SetkaGlassGlow_active");
+                lastEl = null;
+            }
+        };
+
+        const flush = (): void => {
+            rafId = 0;
+            const target = document.elementFromPoint(lastX, lastY) as HTMLElement | null;
+            const glass = (target?.closest(GLASS_GLOW_SELECTOR) as HTMLElement | null) ?? null;
+            if (lastEl && lastEl !== glass) {
+                lastEl.classList.remove("mx_SetkaGlassGlow_active");
+            }
+            if (glass) {
+                const rect = glass.getBoundingClientRect();
+                glass.style.setProperty("--setka-glow-x", `${Math.round(lastX - rect.left)}px`);
+                glass.style.setProperty("--setka-glow-y", `${Math.round(lastY - rect.top)}px`);
+                glass.classList.add("mx_SetkaGlassGlow_active");
+            }
+            lastEl = glass;
+        };
+
+        const onPointerMove = (ev: PointerEvent): void => {
+            lastX = ev.clientX;
+            lastY = ev.clientY;
+            if (!rafId) {
+                rafId = window.requestAnimationFrame(flush);
+            }
+        };
+
+        document.addEventListener("pointermove", onPointerMove, { passive: true });
+        document.addEventListener("pointerleave", clearGlow, { passive: true });
+        return () => {
+            if (rafId) window.cancelAnimationFrame(rafId);
+            document.removeEventListener("pointermove", onPointerMove);
+            document.removeEventListener("pointerleave", clearGlow);
+            clearGlow();
+        };
+    }, [enabled, cursorGlow]);
 
     useEffect(() => {
         if (!enabled) return;
@@ -122,21 +241,71 @@ const SetkaWallpaperHost: React.FC<Props> = ({ client, currentRoomId }) => {
     const wallpaper = useMemo(() => {
         if (!enabled) return null;
         return getEffectiveSetkaWallpaper(currentRoomId, isDarkTheme, customImageUrl);
-    }, [enabled, currentRoomId, isDarkTheme, customImageUrl]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [enabled, currentRoomId, isDarkTheme, customImageUrl, revision]);
+
+    const layerSeqRef = useRef(0);
+    const [activeLayer, setActiveLayer] = useState<{ id: number; sig: string; spec: WallpaperCssSpec } | null>(null);
+    const [exitingLayer, setExitingLayer] = useState<{ id: number; spec: WallpaperCssSpec } | null>(null);
 
     useEffect(() => {
         if (!enabled) {
             applyWallpaperStyles(null);
+            setActiveLayer(null);
+            setExitingLayer(null);
             return;
         }
         // Avoid flashing default remote wallpaper while an IndexedDB custom image is resolving.
         if (isCustomImagePending) {
             return;
         }
-        applyWallpaperStyles(wallpaper);
-    }, [enabled, wallpaper, isCustomImagePending]);
+        const spec = applyWallpaperStyles(wallpaper, isDarkTheme);
+        if (!spec) {
+            setActiveLayer(null);
+            return;
+        }
+        const sig = `${spec.backgroundColor}|${spec.backgroundImage}`;
+        setActiveLayer((prev) => {
+            if (prev?.sig === sig) return prev;
+            if (prev) {
+                setExitingLayer({ id: prev.id, spec: prev.spec });
+            }
+            layerSeqRef.current += 1;
+            return { id: layerSeqRef.current, sig, spec };
+        });
+    }, [enabled, wallpaper, isCustomImagePending, isDarkTheme]);
 
-    return null;
+    useEffect(() => {
+        if (!exitingLayer) return;
+        const timer = window.setTimeout(() => setExitingLayer(null), 520);
+        return () => window.clearTimeout(timer);
+    }, [exitingLayer]);
+
+    if (!enabled) return null;
+
+    return (
+        <>
+            <div className="mx_SetkaWallpaperBackdrop" aria-hidden="true">
+                {exitingLayer && (
+                    <div
+                        key={`exit-${exitingLayer.id}`}
+                        className="mx_SetkaWallpaperLayer mx_SetkaWallpaperLayer_exit"
+                        style={exitingLayer.spec}
+                    />
+                )}
+                {activeLayer && (
+                    <div
+                        key={`active-${activeLayer.id}`}
+                        className={
+                            "mx_SetkaWallpaperLayer" + (exitingLayer ? " mx_SetkaWallpaperLayer_enter" : "")
+                        }
+                        style={activeLayer.spec}
+                    />
+                )}
+            </div>
+            <SetkaNewYearOverlay />
+        </>
+    );
 };
 
 export default SetkaWallpaperHost;

@@ -160,7 +160,7 @@ export class FileBodyViewModel
             ? presentableTextForFile(content, _t("common|attachment"), true)
             : undefined;
         const fileInfoIcon = showFileInfo ? FileBodyViewModel.getInfoIcon(content) : undefined;
-        const downloadLabel = showDownload ? downloadLabelForFile(content, true) : undefined;
+        const downloadLabel = showDownload ? (setkaRoomDownload ? "" : downloadLabelForFile(content, true)) : undefined;
         const downloadTitle = showDownload
             ? presentableTextForFile(content, _t("common|attachment"), true, true)
             : undefined;

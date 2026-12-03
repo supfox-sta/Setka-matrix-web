@@ -5,19 +5,23 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
 
 /* Compound floating menus (UserMenu, room header, etc.) */
 html[data-setka-client="true"] [role="menu"] {
-    background: var(--setka-surface) !important;
-    color: var(--setka-surface-text) !important;
-    outline-color: var(--setka-surface-border) !important;
+    background: rgb(20 16 34 / 94%) !important;
+    background-color: rgb(20 16 34 / 94%) !important;
+    color: rgb(255 255 255 / 95%) !important;
+    outline-color: rgb(255 255 255 / 16%) !important;
+    border: 1px solid rgb(255 255 255 / 16%) !important;
     border-radius: 18px !important;
-    box-shadow: var(--setka-surface-shadow) !important;
+    box-shadow: 0 18px 48px rgb(0 0 0 / 58%) !important;
+    backdrop-filter: blur(20px) saturate(140%) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(140%) !important;
     --cpd-color-bg-canvas-default: transparent;
     --cpd-color-bg-action-secondary-rest: transparent;
-    --cpd-color-bg-action-secondary-hovered: rgb(124 92 255 / 16%);
-    --cpd-color-bg-action-secondary-pressed: rgb(124 92 255 / 22%);
-    --cpd-color-text-primary: var(--setka-surface-text);
-    --cpd-color-text-secondary: var(--setka-surface-text-secondary);
-    --cpd-color-icon-primary: var(--setka-surface-text);
-    --cpd-color-icon-secondary: var(--setka-surface-text-secondary);
+    --cpd-color-bg-action-secondary-hovered: rgb(124 92 255 / 22%);
+    --cpd-color-bg-action-secondary-pressed: rgb(124 92 255 / 28%);
+    --cpd-color-text-primary: rgb(255 255 255 / 95%);
+    --cpd-color-text-secondary: rgb(255 255 255 / 82%);
+    --cpd-color-icon-primary: rgb(255 255 255 / 92%);
+    --cpd-color-icon-secondary: rgb(255 255 255 / 82%);
     --cpd-color-text-critical-primary: rgb(255 160 160 / 96%);
     --cpd-color-icon-critical-primary: rgb(255 160 160 / 96%);
     --cpd-color-bg-critical-subtle: rgb(220 38 38 / 14%);
@@ -181,4 +185,40 @@ html[data-setka-client="true"][data-setka-theme-tone="light"] .mx_AppTileMenuBar
 
 html[data-setka-client="true"][data-setka-theme-tone="light"] .mx_AppTileMenuBar_widgets_button .mx_Icon {
     color: rgb(28 20 48 / 58%) !important;
+}
+
+/* Composer @mention autocomplete popup: high-contrast frosted glass */
+html[data-setka-client="true"] .mx_Autocomplete {
+    background: rgb(20 16 34 / 95%) !important;
+    background-color: rgb(20 16 34 / 95%) !important;
+    border: 1px solid rgb(255 255 255 / 16%) !important;
+    border-radius: 16px !important;
+    box-shadow: 0 18px 44px rgb(0 0 0 / 56%) !important;
+    backdrop-filter: blur(20px) saturate(140%) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(140%) !important;
+    color: rgb(255 255 255 / 94%) !important;
+    overflow: hidden;
+}
+
+html[data-setka-client="true"] .mx_Autocomplete .mx_Autocomplete_Completion {
+    color: rgb(255 255 255 / 90%) !important;
+    border-radius: 10px;
+    margin: 2px 6px;
+}
+
+html[data-setka-client="true"] .mx_Autocomplete .mx_Autocomplete_Completion_selected,
+html[data-setka-client="true"] .mx_Autocomplete .mx_Autocomplete_Completion:hover {
+    background: color-mix(in srgb, var(--setka-accent-user, #7c3aed) 28%, rgb(255 255 255 / 10%)) !important;
+    color: #fff !important;
+}
+
+html[data-setka-client="true"][data-setka-theme-tone="light"] .mx_Autocomplete {
+    background: rgb(250 248 255 / 96%) !important;
+    background-color: rgb(250 248 255 / 96%) !important;
+    border-color: rgb(28 20 48 / 14%) !important;
+    color: rgb(24 20 34 / 94%) !important;
+}
+
+html[data-setka-client="true"][data-setka-theme-tone="light"] .mx_Autocomplete .mx_Autocomplete_Completion {
+    color: rgb(24 20 34 / 90%) !important;
 }

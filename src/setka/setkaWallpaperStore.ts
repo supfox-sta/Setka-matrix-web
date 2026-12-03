@@ -17,20 +17,202 @@ export const SETKA_WALLPAPER_DARK = "dark";
 const CUSTOM_PREFIX = "custom:";
 const COLOR_PREFIX = "color:";
 const IMAGE_PREFIX = "image:";
+const GRADIENT_PREFIX = "gradient:";
 
 const STORAGE_DEFAULT = "setka.wallpaper.default";
 const STORAGE_ROOMS = "setka.wallpaper.rooms";
+const STORAGE_SAVED_PRESETS = "setka.wallpaper.saved_presets";
 
-export const SETKA_WALLPAPER_LIGHT_URL =
-    "https://web.setka-matrix.ru/themes/element/img/backgrounds/light_bg.png";
-export const SETKA_WALLPAPER_DARK_URL =
-    "https://web.setka-matrix.ru/themes/element/img/backgrounds/dark_bg.png";
+export type SetkaWallpaperPattern =
+    | "setka"
+    | "snow"
+    | "geo"
+    | "waves"
+    | "stars"
+    | "dots"
+    | "hearts"
+    | "diamonds"
+    | "none";
+
+export interface SetkaWallpaperPreset {
+    id: string;
+    name: string;
+    emoji: string;
+    baseColor: string;
+    accentColor: string;
+    isDark: boolean;
+    pattern?: SetkaWallpaperPattern;
+    angle?: number;
+    custom?: boolean;
+}
+
+export const SETKA_WALLPAPER_PATTERNS: { id: SetkaWallpaperPattern; label: string; emoji: string }[] = [
+    { id: "setka", label: "Иконки", emoji: "💬" },
+    { id: "snow", label: "Снег", emoji: "❄️" },
+    { id: "stars", label: "Звёзды", emoji: "✨" },
+    { id: "geo", label: "Геометрия", emoji: "💠" },
+    { id: "waves", label: "Волны", emoji: "〰️" },
+    { id: "dots", label: "Точки", emoji: "🫧" },
+    { id: "hearts", label: "Сердца", emoji: "💜" },
+    { id: "diamonds", label: "Ромбы", emoji: "♦️" },
+    { id: "none", label: "Чистый", emoji: "◻️" },
+];
+
+export const SETKA_WALLPAPER_ANGLES = [-30, -15, 0, 15, 30, 45] as const;
+
+export const SETKA_WALLPAPER_PRESETS: SetkaWallpaperPreset[] = [
+    { id: "midnight", name: "Космос", emoji: "🌌", baseColor: "#110d24", accentColor: "#7c5cff", isDark: true, pattern: "stars", angle: 0 },
+    { id: "aurora", name: "Океан", emoji: "🌊", baseColor: "#0b192c", accentColor: "#38bdf8", isDark: true, pattern: "waves", angle: -15 },
+    { id: "emerald", name: "Хвоя", emoji: "🌲", baseColor: "#0a1f1a", accentColor: "#10b981", isDark: true, pattern: "setka", angle: 0 },
+    { id: "sunset", name: "Закат", emoji: "🌅", baseColor: "#241022", accentColor: "#f43f5e", isDark: true, pattern: "geo", angle: 15 },
+    { id: "winter", name: "Зима", emoji: "❄️", baseColor: "#0e1b33", accentColor: "#60a5fa", isDark: true, pattern: "snow", angle: 15 },
+    { id: "lavender", name: "Лаванда", emoji: "🌸", baseColor: "#efeaff", accentColor: "#7c5cff", isDark: false, pattern: "hearts", angle: -15 },
+];
+
+export function toSetkaGradientWallpaperStyle(
+    preset: Pick<SetkaWallpaperPreset, "baseColor" | "accentColor" | "isDark" | "pattern" | "angle">,
+): SetkaWallpaperStyle {
+    return `${GRADIENT_PREFIX}${preset.baseColor},${preset.accentColor},${preset.isDark ? "dark" : "light"},${preset.pattern ?? "setka"},${preset.angle ?? 0}`;
+}
+
+export function getSavedWallpaperPresets(): SetkaWallpaperPreset[] {
+    return readJson<SetkaWallpaperPreset[]>(STORAGE_SAVED_PRESETS, []);
+}
+
+export function saveCustomWallpaperPreset(
+    name: string,
+    baseColor: string,
+    accentColor: string,
+    isDark: boolean,
+    pattern: SetkaWallpaperPattern = "setka",
+    emoji = "🎨",
+    angle = 0,
+): SetkaWallpaperPreset {
+    const list = getSavedWallpaperPresets();
+    const preset: SetkaWallpaperPreset = {
+        id: `user-${Date.now().toString(36)}`,
+        name: name.trim() || "Моя тема",
+        emoji,
+        baseColor,
+        accentColor,
+        isDark,
+        pattern,
+        angle,
+        custom: true,
+    };
+    writeJson(STORAGE_SAVED_PRESETS, [preset, ...list]);
+    notifySetkaWallpaperChange();
+    return preset;
+}
+
+export function deleteCustomWallpaperPreset(id: string): void {
+    const list = getSavedWallpaperPresets().filter((p) => p.id !== id);
+    writeJson(STORAGE_SAVED_PRESETS, list);
+    notifySetkaWallpaperChange();
+}
+
+// Transparent SVG icon pattern used as the middle layer of Setka 3-layer Telegram-style wallpapers.
+const SETKA_SVG_PATTERN_DARK =
+    "data:image/svg+xml," +
+    encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180" viewBox="0 0 180 180" fill="none" stroke="rgba(255,255,255,0.085)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">` +
+            `<path d="M26 32c0-7 6-12 14-12s14 5 14 12-6 12-14 12c-2 0-4-.4-6-1l-7 3 2-6c-2-2-3-5-3-8z"/>` +
+            `<path d="M128 28l3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z"/>` +
+            `<path d="M84 74c-4-5-12-4-15 1-2 4-1 9 3 13l12 10 12-10c4-4 5-9 3-13-3-5-11-6-15-1z"/>` +
+            `<circle cx="144" cy="112" r="10"/><path d="M144 102v20M134 112h20"/>` +
+            `<rect x="24" y="118" width="22" height="16" rx="4"/><path d="M29 118v-4a6 6 0 0 1 12 0v4"/>` +
+            `<path d="M90 144l10-18 10 18-10-4z"/>` +
+            `</svg>`,
+    );
+
+const SETKA_SVG_PATTERN_LIGHT =
+    "data:image/svg+xml," +
+    encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180" viewBox="0 0 180 180" fill="none" stroke="rgba(88,60,160,0.09)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">` +
+            `<path d="M26 32c0-7 6-12 14-12s14 5 14 12-6 12-14 12c-2 0-4-.4-6-1l-7 3 2-6c-2-2-3-5-3-8z"/>` +
+            `<path d="M128 28l3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z"/>` +
+            `<path d="M84 74c-4-5-12-4-15 1-2 4-1 9 3 13l12 10 12-10c4-4 5-9 3-13-3-5-11-6-15-1z"/>` +
+            `<circle cx="144" cy="112" r="10"/><path d="M144 102v20M134 112h20"/>` +
+            `<rect x="24" y="118" width="22" height="16" rx="4"/><path d="M29 118v-4a6 6 0 0 1 12 0v4"/>` +
+            `<path d="M90 144l10-18 10 18-10-4z"/>` +
+            `</svg>`,
+    );
+
+const SETKA_PATTERN_PATHS =
+    `<path d="M26 32c0-7 6-12 14-12s14 5 14 12-6 12-14 12c-2 0-4-.4-6-1l-7 3 2-6c-2-2-3-5-3-8z"/>` +
+    `<path d="M128 28l3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1z"/>` +
+    `<path d="M84 74c-4-5-12-4-15 1-2 4-1 9 3 13l12 10 12-10c4-4 5-9 3-13-3-5-11-6-15-1z"/>` +
+    `<circle cx="144" cy="112" r="10"/><path d="M144 102v20M134 112h20"/>` +
+    `<rect x="24" y="118" width="22" height="16" rx="4"/><path d="M29 118v-4a6 6 0 0 1 12 0v4"/>` +
+    `<path d="M90 144l10-18 10 18-10-4z"/>`;
+
+export function getSetkaPatternDataUrl(
+    pattern: SetkaWallpaperPattern,
+    isDark: boolean,
+    angle = 0,
+): string | undefined {
+    if (pattern === "none") return undefined;
+    if (pattern === "setka" && angle === 0) return isDark ? SETKA_SVG_PATTERN_DARK : SETKA_SVG_PATTERN_LIGHT;
+    const stroke = isDark ? "rgba(255,255,255,0.09)" : "rgba(88,60,160,0.095)";
+    let body = "";
+    if (pattern === "setka") {
+        body = SETKA_PATTERN_PATHS;
+    } else if (pattern === "snow") {
+        body =
+            `<path d="M40 20v36M22 38h36M27 25l26 26M53 25L27 51"/>` +
+            `<path d="M130 96v28M116 110h28M120 100l20 20M140 100l-20 20"/>` +
+            `<circle cx="135" cy="36" r="2.5"/><circle cx="38" cy="138" r="2.5"/><circle cx="90" cy="72" r="2"/>`;
+    } else if (pattern === "geo") {
+        body =
+            `<polygon points="45,18 68,45 45,72 22,45"/>` +
+            `<polygon points="135,108 156,135 135,162 114,135"/>` +
+            `<circle cx="135" cy="42" r="10"/><circle cx="45" cy="135" r="8"/>`;
+    } else if (pattern === "waves") {
+        body =
+            `<path d="M0 35q45-20 90 0t90 0"/>` +
+            `<path d="M0 95q45-20 90 0t90 0"/>` +
+            `<path d="M0 155q45-20 90 0t90 0"/>`;
+    } else if (pattern === "stars") {
+        body =
+            `<path d="M40 24l4 10 10 4-10 4-4 10-4-10-10-4 10-4z"/>` +
+            `<path d="M132 104l5 12 12 5-12 5-5 12-5-12-12-5 12-5z"/>` +
+            `<circle cx="136" cy="36" r="3"/><circle cx="46" cy="136" r="2.5"/><circle cx="90" cy="84" r="2"/>`;
+    } else if (pattern === "dots") {
+        body =
+            `<circle cx="30" cy="30" r="5"/><circle cx="90" cy="30" r="2.5"/><circle cx="150" cy="30" r="5"/>` +
+            `<circle cx="60" cy="90" r="4"/><circle cx="120" cy="90" r="6"/>` +
+            `<circle cx="30" cy="150" r="2.5"/><circle cx="90" cy="150" r="5"/><circle cx="150" cy="150" r="3"/>`;
+    } else if (pattern === "hearts") {
+        body =
+            `<path d="M44 42c-4-5-12-4-15 1-2 4-1 9 3 13l12 10 12-10c4-4 5-9 3-13-3-5-11-6-15-1z"/>` +
+            `<path d="M134 114c-3-4-9-3-11 1-2 3-1 7 2 10l9 8 9-8c3-3 4-7 2-10-2-4-8-5-11-1z"/>` +
+            `<circle cx="136" cy="40" r="2.5"/><circle cx="42" cy="138" r="2.5"/>`;
+    } else if (pattern === "diamonds") {
+        body =
+            `<path d="M45 20l18 22-18 22-18-22z"/>` +
+            `<path d="M135 104l16 20-16 20-16-20z"/>` +
+            `<path d="M135 28l8 10-8 10-8-10z"/>` +
+            `<path d="M45 122l8 10-8 10-8-10z"/>`;
+    }
+    const content = angle ? `<g transform="rotate(${angle} 90 90)">${body}</g>` : body;
+    return (
+        "data:image/svg+xml," +
+        encodeURIComponent(
+            `<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180" viewBox="0 0 180 180" fill="none" stroke="${stroke}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${content}</svg>`,
+        )
+    );
+}
+
+export const SETKA_WALLPAPER_LIGHT_URL = SETKA_SVG_PATTERN_LIGHT;
+export const SETKA_WALLPAPER_DARK_URL = SETKA_SVG_PATTERN_DARK;
 
 export type SetkaWallpaperStyle = string;
 
 export interface SetkaResolvedWallpaper {
     backgroundImage?: string;
     backgroundColor?: string;
+    accentColor?: string;
+    isDarkOverride?: boolean;
     blurPx: number;
 }
 
@@ -134,6 +316,22 @@ export function resolveSetkaWallpaperStyle(
     }
     if (resolved === SETKA_WALLPAPER_DARK) {
         return { backgroundImage: SETKA_WALLPAPER_DARK_URL, blurPx };
+    }
+
+    if (resolved.startsWith(GRADIENT_PREFIX)) {
+        const [baseColor = "#110d24", accentColor = "#7c5cff", tone = "dark", pat = "setka", angleRaw = "0"] = resolved
+            .slice(GRADIENT_PREFIX.length)
+            .split(",");
+        const dark = tone !== "light";
+        const pattern = (pat as SetkaWallpaperPattern) || "setka";
+        const angle = Number(angleRaw) || 0;
+        return {
+            backgroundImage: getSetkaPatternDataUrl(pattern, dark, angle),
+            backgroundColor: baseColor,
+            accentColor,
+            isDarkOverride: dark,
+            blurPx,
+        };
     }
 
     const colorHex = getSetkaColorWallpaperHex(resolved);

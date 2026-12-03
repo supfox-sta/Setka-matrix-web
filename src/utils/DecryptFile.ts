@@ -14,8 +14,24 @@ import { type EncryptedFile, type MediaEventInfo } from "matrix-js-sdk/src/types
 import { mediaFromContent } from "../customisations/Media";
 import { getBlobSafeMimeType } from "./blobs";
 import { withTimeout } from "./withTimeout";
+import { readPersistentMediaBlob, writePersistentMediaBlob } from "../setka/setkaPersistentMediaCache";
 
 const DECRYPT_TIMEOUT_MS = 120_000;
+const MAX_DECRYPT_MEMORY_CACHE = 120;
+const decryptedMemoryCache = new Map<string, Blob>();
+const inFlightDecrypts = new Map<string, Promise<Blob>>();
+
+function rememberDecryptedBlob(key: string, blob: Blob): void {
+    if (decryptedMemoryCache.has(key)) {
+        decryptedMemoryCache.delete(key);
+    }
+    decryptedMemoryCache.set(key, blob);
+    while (decryptedMemoryCache.size > MAX_DECRYPT_MEMORY_CACHE) {
+        const oldestKey = decryptedMemoryCache.keys().next().value;
+        if (oldestKey === undefined) break;
+        decryptedMemoryCache.delete(oldestKey);
+    }
+}
 
 export class DownloadError extends Error {
     public constructor(e: Error) {
@@ -43,46 +59,78 @@ export class DecryptError extends Error {
  * @returns {Promise<Blob>} Resolves to a Blob of the file.
  */
 export async function decryptFile(file?: EncryptedFile, info?: MediaEventInfo): Promise<Blob> {
-    // throws if file is falsy
-    const media = mediaFromContent({ file });
-
-    let responseData: ArrayBuffer;
-    try {
-        // Download the encrypted file as an array buffer.
-        const response = await withTimeout(
-            media.downloadSource(),
-            DECRYPT_TIMEOUT_MS,
-            "Media download timed out",
-        );
-        if (!response.ok) {
-            throw parseErrorResponse(response, await response.text());
+    const cacheKey = file?.url ? `decrypt:${file.url}|${file.hashes?.sha256 ?? ""}|${info?.mimetype ?? ""}` : "";
+    if (cacheKey) {
+        const memHit = decryptedMemoryCache.get(cacheKey);
+        if (memHit) {
+            rememberDecryptedBlob(cacheKey, memHit);
+            return memHit;
         }
-        responseData = await withTimeout(
-            response.arrayBuffer(),
-            DECRYPT_TIMEOUT_MS,
-            "Media download timed out",
-        );
-    } catch (e) {
-        throw new DownloadError(e as Error);
+        const pending = inFlightDecrypts.get(cacheKey);
+        if (pending) return pending;
     }
 
-    try {
-        // Decrypt the array buffer using the information taken from the event content.
-        const dataArray = await withTimeout(
-            encrypt.decryptAttachment(responseData, file!),
-            DECRYPT_TIMEOUT_MS,
-            "Media decryption timed out",
-        );
-        // Turn the array into a Blob and give it the correct MIME-type.
+    const task = (async (): Promise<Blob> => {
+        if (cacheKey) {
+            const diskHit = await readPersistentMediaBlob(cacheKey);
+            if (diskHit) {
+                rememberDecryptedBlob(cacheKey, diskHit);
+                return diskHit;
+            }
+        }
 
-        // IMPORTANT: we must not allow scriptable mime-types into Blobs otherwise
-        // they introduce XSS attacks if the Blob URI is viewed directly in the
-        // browser (e.g. by copying the URI into a new tab or window.)
-        // See warning at top of file.
-        const mimetype = getBlobSafeMimeType(info?.mimetype?.split(";")[0].trim() ?? "");
+        // throws if file is falsy
+        const media = mediaFromContent({ file });
 
-        return new Blob([dataArray], { type: mimetype });
-    } catch (e) {
-        throw new DecryptError(e as Error);
+        let responseData: ArrayBuffer;
+        try {
+            // Download the encrypted file as an array buffer.
+            const response = await withTimeout<Response>(
+                media.downloadSource(),
+                DECRYPT_TIMEOUT_MS,
+                "Media download timed out",
+            );
+            if (!response.ok) {
+                throw parseErrorResponse(response, await response.text());
+            }
+            responseData = await withTimeout(
+                response.arrayBuffer(),
+                DECRYPT_TIMEOUT_MS,
+                "Media download timed out",
+            );
+        } catch (e) {
+            throw new DownloadError(e as Error);
+        }
+
+        try {
+            // Decrypt the array buffer using the information taken from the event content.
+            const dataArray = await withTimeout(
+                encrypt.decryptAttachment(responseData, file!),
+                DECRYPT_TIMEOUT_MS,
+                "Media decryption timed out",
+            );
+            // Turn the array into a Blob and give it the correct MIME-type.
+
+            // IMPORTANT: we must not allow scriptable mime-types into Blobs otherwise
+            // they introduce XSS attacks if the Blob URI is viewed directly in the
+            // browser (e.g. by copying the URI into a new tab or window.)
+            // See warning at top of file.
+            const mimetype = getBlobSafeMimeType(info?.mimetype?.split(";")[0].trim() ?? "");
+            const blob = new Blob([dataArray], { type: mimetype });
+            if (cacheKey) {
+                rememberDecryptedBlob(cacheKey, blob);
+                void writePersistentMediaBlob(cacheKey, blob);
+            }
+            return blob;
+        } catch (e) {
+            throw new DecryptError(e as Error);
+        }
+    })().finally(() => {
+        if (cacheKey) inFlightDecrypts.delete(cacheKey);
+    });
+
+    if (cacheKey) {
+        inFlightDecrypts.set(cacheKey, task);
     }
+    return task;
 }

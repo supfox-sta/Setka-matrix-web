@@ -16,12 +16,11 @@ import { getKeyBindingsManager } from "../../KeyBindingsManager";
 import { KeyBindingAction } from "../../accessibility/KeyboardShortcuts";
 import { SDKContext } from "../../contexts/SDKContext";
 
-// The amount of extra scroll distance to allow prior to unfilling.
-// See getExcessHeight.
-const UNPAGINATION_PADDING = 6000;
+// Keep enough buffer (~4-5 viewports) so scrolling down does not aggressively unfill above and bounce scrollTop back.
+const UNPAGINATION_PADDING = 4800;
 // The number of milliseconds to debounce calls to onUnfillRequest,
 // to prevent many scroll events causing many unfilling requests.
-const UNFILL_REQUEST_DEBOUNCE_MS = 200;
+const UNFILL_REQUEST_DEBOUNCE_MS = 500;
 // updateHeight makes the height a `Math.ceil` multiple of this, so we don't have to update the height too often.
 // It also allows the user to scroll past the pagination spinner a bit, so they don't feel blocked so
 // much while the content loads.
@@ -195,9 +194,20 @@ export default class ScrollPanel extends React.Component<IProps> {
         this.resetScrollState();
     }
 
+    private scrollingIdleTimer: number | null = null;
+
+    private clearScrollingState = (): void => {
+        if (this.scrollingIdleTimer !== null) {
+            window.clearTimeout(this.scrollingIdleTimer);
+            this.scrollingIdleTimer = null;
+        }
+        this.divScroll?.removeAttribute("data-setka-scrolling");
+    };
+
     public componentDidMount(): void {
         this.unmounted = false;
         this.context?.resizeNotifier?.on("middlePanelResizedNoisy", this.onResize);
+        this.divScroll?.addEventListener("pointerdown", this.clearScrollingState, { passive: true });
         this.checkScroll();
     }
 
@@ -219,6 +229,8 @@ export default class ScrollPanel extends React.Component<IProps> {
         this.unmounted = true;
 
         this.context?.resizeNotifier?.removeListener("middlePanelResizedNoisy", this.onResize);
+        this.divScroll?.removeEventListener("pointerdown", this.clearScrollingState);
+        this.clearScrollingState();
 
         this.divScroll = null;
         if (this.scrollRafId !== null) {
@@ -243,7 +255,18 @@ export default class ScrollPanel extends React.Component<IProps> {
     private onScroll = (ev: Event): void => {
         // skip scroll events caused by resizing
         if (this.context?.resizeNotifier && this.context.resizeNotifier.isResizing) return;
-        debuglog("onScroll called past resize gate; scroll node top:", this.getScrollNode().scrollTop);
+        const sn = this.getScrollNode();
+        debuglog("onScroll called past resize gate; scroll node top:", sn.scrollTop);
+        if (!sn.hasAttribute("data-setka-scrolling")) {
+            sn.setAttribute("data-setka-scrolling", "true");
+        }
+        if (this.scrollingIdleTimer !== null) {
+            window.clearTimeout(this.scrollingIdleTimer);
+        }
+        this.scrollingIdleTimer = window.setTimeout(() => {
+            this.scrollingIdleTimer = null;
+            this.divScroll?.removeAttribute("data-setka-scrolling");
+        }, 130);
         this.scrollTimeout?.restart();
         this.pendingScrollEvent = ev;
         if (this.scrollRafId !== null) {

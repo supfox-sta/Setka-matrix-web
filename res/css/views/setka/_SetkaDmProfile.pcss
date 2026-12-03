@@ -143,3 +143,61 @@ html[data-setka-client="true"] .mx_UserInfo_setka .mx_SetkaUserProfileSection {
     padding: 0 var(--cpd-space-3x);
     margin-bottom: var(--cpd-space-2x);
 }
+
+/* Upgraded Telegram/Discord-style profile cards in RightPanel */
+html[data-setka-client="true"] .mx_SetkaDmProfileSection_hero {
+    border-radius: 20px;
+    border: 1px solid rgb(255 255 255 / 14%);
+    box-shadow: 0 12px 32px rgb(0 0 0 / 28%);
+}
+
+html[data-setka-client="true"] .mx_SetkaDmProfileSection_hero .mx_SetkaProfilePage_heroOverlay {
+    background: linear-gradient(180deg, rgb(10 8 22 / 12%) 0%, rgb(10 8 22 / 56%) 55%, rgb(10 8 22 / 88%) 100%);
+}
+
+html[data-setka-client="true"] .mx_SetkaDmProfileSection_hero .mx_SetkaMxcAvatarWrap {
+    border-radius: 50%;
+    box-shadow:
+        0 0 0 3px rgb(255 255 255 / 22%),
+        0 8px 24px rgb(0 0 0 / 42%);
+    flex: 0 0 auto;
+}
+
+html[data-setka-client="true"] .mx_SetkaDmProfileSection_info {
+    background: rgb(255 255 255 / 5%) !important;
+    border: 1px solid rgb(255 255 255 / 11%) !important;
+    border-radius: 16px !important;
+}
+
+html[data-setka-client="true"] .mx_SetkaDmProfileSection_infoRow .mx_CopyableText.mx_CopyableText_border {
+    background: rgb(255 255 255 / 6%) !important;
+    border: 1px solid rgb(255 255 255 / 10%) !important;
+    border-radius: 12px !important;
+    transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+html[data-setka-client="true"] .mx_SetkaDmProfileSection_infoRow .mx_CopyableText.mx_CopyableText_border:hover {
+    background: rgb(255 255 255 / 11%) !important;
+    border-color: rgb(255 255 255 / 20%) !important;
+}
+
+html[data-setka-client="true"] :is(.mx_RoomSummaryCard_setkaDm, .mx_UserInfo_setka) [role="menubar"] {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 6px 12px !important;
+    padding: 6px !important;
+    border-radius: 16px;
+    background: rgb(255 255 255 / 5%);
+    border: 1px solid rgb(255 255 255 / 9%);
+}
+
+html[data-setka-client="true"] :is(.mx_RoomSummaryCard_setkaDm, .mx_UserInfo_setka) [role="menuitem"] {
+    border-radius: 11px !important;
+    transition: background-color 140ms ease, transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html[data-setka-client="true"] :is(.mx_RoomSummaryCard_setkaDm, .mx_UserInfo_setka) [role="menuitem"]:hover {
+    background: rgb(255 255 255 / 9%) !important;
+    transform: translateX(2px);
+}

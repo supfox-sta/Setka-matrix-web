@@ -82,7 +82,7 @@ const E2EIcon: React.FC<Props> = ({ isUser, status, className, size, onClick, hi
     }
 
     return (
-        <Tooltip label={label} placement={tooltipPlacement} isTriggerInteractive={!!onClick}>
+        <Tooltip description={label} placement={tooltipPlacement} isTriggerInteractive={!!onClick}>
             {content}
         </Tooltip>
     );

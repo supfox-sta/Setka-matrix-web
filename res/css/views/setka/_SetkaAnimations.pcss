@@ -136,3 +136,126 @@ html[data-setka-client="true"][data-setka-theme-tone="light"] {
     background-color: rgb(244 240 252);
     color-scheme: light;
 }
+
+/* Smooth right-click context menu entrance & close */
+html[data-setka-client="true"] .mx_ContextualMenu,
+html[data-setka-client="true"] .mx_ContextualMenu_wrapper .mx_ContextualMenu {
+    animation: mx_SetkaMenuPop 170ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    transform-origin: top center;
+}
+
+html[data-setka-client="true"] .mx_SetkaUserMenu_container[data-state="open"],
+html[data-setka-client="true"] .mx_Dialog {
+    animation: mx_SetkaMenuPop 190ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+html[data-setka-client="true"] .mx_SetkaUserMenu_container[data-state="closed"] {
+    animation: mx_SetkaMenuOut 140ms ease forwards;
+}
+
+/* Smooth LeftPanel & RightPanel stretch/collapse transitions */
+html[data-setka-client="true"] .mx_MatrixChat [data-panel].mx_LeftPanel_panel,
+html[data-setka-client="true"] .mx_LeftPanel_outerWrapper,
+html[data-setka-client="true"] .mx_MainSplit > .mx_RightPanel_ResizeWrapper {
+    transition:
+        flex-grow 260ms cubic-bezier(0.22, 1, 0.36, 1),
+        flex-basis 260ms cubic-bezier(0.22, 1, 0.36, 1),
+        width 260ms cubic-bezier(0.22, 1, 0.36, 1),
+        min-width 260ms cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 210ms ease,
+        transform 260ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+html[data-setka-client="true"] .mx_MatrixChat [data-panel-collapsed="true"].mx_LeftPanel_panel .mx_LeftPanel_outerWrapper {
+    opacity: 0;
+    transform: translateX(-16px) scaleX(0.94);
+    transform-origin: left center;
+    pointer-events: none;
+}
+
+html[data-setka-client="true"] .mx_LeftPanel_outerWrapper {
+    transform-origin: left center;
+    animation: mx_SetkaLeftPanelIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+html[data-setka-client="true"] .mx_RightPanel {
+    transform-origin: right center;
+    animation: mx_SetkaRightPanelStretchIn 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes mx_SetkaRightPanelStretchIn {
+    from {
+        opacity: 0;
+        transform: translateX(18px) scaleX(0.93);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateX(0) scaleX(1);
+    }
+}
+
+html[data-setka-client="true"] .mx_SetkaLeftPanel_body > *,
+html[data-setka-client="true"] .mx_RightPanel .mx_BaseCard {
+    animation: mx_SetkaPanelContentIn 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes mx_SetkaLeftPanelIn {
+    from {
+        opacity: 0;
+        transform: translateX(-14px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes mx_SetkaPanelContentIn {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Subtle opacity-only scroll reveal (no translateY/scale so reply-jumps never jitter) */
+@supports (animation-timeline: view()) {
+    @keyframes mx_SetkaTileScrollReveal {
+        from {
+            opacity: 0.78;
+        }
+
+        to {
+            opacity: 1;
+        }
+    }
+
+    html[data-setka-client="true"] .mx_RoomView_MessageList > li.mx_EventTile[data-layout="bubble"] .mx_EventTile_line {
+        animation: mx_SetkaTileScrollReveal linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 15%;
+    }
+}
+
+/* Smooth entrance for newly added messages (no height/margin changes) */
+@keyframes mx_SetkaNewMsgIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.975);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+html[data-setka-client="true"] .mx_EventTile.mx_EventTile_setkaEnter .mx_EventTile_line {
+    animation: mx_SetkaNewMsgIn 240ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
+}

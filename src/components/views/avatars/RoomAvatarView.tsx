@@ -51,7 +51,7 @@ export const RoomAvatarView = memo(function RoomAvatarView({ room }: RoomAvatarV
     return (
         <Flex className="mx_RoomAvatarView">
             <RoomAvatar className={classNames("mx_RoomAvatarView_RoomAvatar", maskClass)} size="32px" room={room} />
-            {label ? <Tooltip label={label}>{icon}</Tooltip> : icon}
+            {label ? <Tooltip description={label}>{icon}</Tooltip> : icon}
         </Flex>
     );
 });

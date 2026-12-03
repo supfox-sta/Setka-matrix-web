@@ -83,6 +83,20 @@ global.addEventListener("fetch", (event: FetchEvent) => {
     // later on we need to proxy the request through if it turns out the server doesn't support authentication.
     event.respondWith(
         (async (): Promise<Response> => {
+            const mediaCacheKey = url.pathname + url.search;
+            let mediaCache: Cache | undefined;
+            try {
+                if ("caches" in global) {
+                    mediaCache = await global.caches.open("setka-sw-media-v1");
+                    const cached = await mediaCache.match(mediaCacheKey);
+                    if (cached) {
+                        return cached;
+                    }
+                }
+            } catch {
+                mediaCache = undefined;
+            }
+
             let auth: { accessToken?: string; homeserver: string } | undefined;
             try {
                 // Figure out which homeserver we're communicating with
@@ -128,7 +142,15 @@ global.addEventListener("fetch", (event: FetchEvent) => {
             // Add authentication and send the request. We add authentication even if MSC3916 endpoints aren't
             // being used to ensure patches like this work:
             // https://github.com/matrix-org/synapse/commit/2390b66bf0ec3ff5ffb0c7333f3c9b239eeb92bb
-            return fetch(url, fetchConfigForToken(auth?.accessToken));
+            const response = await fetch(url, fetchConfigForToken(auth?.accessToken));
+            if (mediaCache && response.ok && response.status === 200) {
+                const lenHeader = response.headers.get("content-length");
+                const byteLen = lenHeader ? Number(lenHeader) : 0;
+                if (!byteLen || byteLen <= 10 * 1024 * 1024) {
+                    void mediaCache.put(mediaCacheKey, response.clone()).catch(() => {});
+                }
+            }
+            return response;
         })(),
     );
 });

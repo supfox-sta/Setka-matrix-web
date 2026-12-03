@@ -173,22 +173,35 @@ export default class WebPlatform extends BasePlatform {
         // Ideally, loading an old copy would be impossible with the
         // cache-control: nocache HTTP header set, but Firefox doesn't always obey it :/
         console.log("startUpdater, current version is " + getNormalizedAppVersion(WebPlatform.VERSION));
-        void this.pollForUpdate((version: string, newVersion: string) => {
-            const url = new URL(window.location.href);
-            if (url.searchParams.has("updated")) {
-                console.log("Update reloaded but still on an old version, stopping");
-                // We just reloaded already and are still on the old version!
-                // Show the toast rather than reload in a loop.
-                showUpdateToast(version, newVersion);
-                return;
+        try {
+            const initialUrl = new URL(window.location.href);
+            if (initialUrl.searchParams.has("updated")) {
+                initialUrl.searchParams.delete("updated");
+                window.history.replaceState(null, "", initialUrl.toString());
             }
-
-            // Set updated as a cachebusting query param and reload the page.
-            url.searchParams.set("updated", newVersion);
-            console.log("Update reloading to " + url.toString());
-            window.location.href = url.toString();
+        } catch {
+            // Ignore malformed URL.
+        }
+        const UPDATE_RELOADED_KEY = "setka_update_reloaded_v";
+        void this.pollForUpdate((_version: string, newVersion: string) => {
+            try {
+                if (window.sessionStorage?.getItem(UPDATE_RELOADED_KEY) === newVersion) {
+                    return;
+                }
+                window.sessionStorage?.setItem(UPDATE_RELOADED_KEY, newVersion);
+            } catch {
+                // Ignore storage errors.
+            }
+            window.location.reload();
         });
-        setInterval(() => this.pollForUpdate(showUpdateToast, hideUpdateToast), POKE_RATE_MS);
+        setInterval(() => {
+            try {
+                if (window.sessionStorage?.getItem(UPDATE_RELOADED_KEY)) return;
+            } catch {
+                // Ignore storage errors.
+            }
+            void this.pollForUpdate(showUpdateToast, hideUpdateToast);
+        }, POKE_RATE_MS);
     }
 
     public async canSelfUpdate(): Promise<boolean> {

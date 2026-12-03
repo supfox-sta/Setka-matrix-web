@@ -488,6 +488,11 @@ export default class MatrixChat extends React.PureComponent<IProps, IState> {
     }
 
     public componentDidMount(): void {
+        const bootIntro = document.getElementById("setka_boot_intro");
+        if (bootIntro) {
+            bootIntro.classList.add("setka_boot_intro_hidden");
+            window.setTimeout(() => bootIntro.remove(), 300);
+        }
         UIStore.instance.on(UI_EVENTS.Resize, this.handleResize);
 
         // For PersistentElement

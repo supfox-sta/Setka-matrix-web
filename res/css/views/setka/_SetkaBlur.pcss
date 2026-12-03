@@ -24,28 +24,32 @@ html[data-setka-client="true"][data-setka-glass="on"][data-setka-blur="on"]
         .mx_RoomHeader,
         .mx_PinnedMessageBanner,
         .mx_SpacePanel,
-        .mx_LeftPanel_panel:first-of-type .mx_LeftPanel_outerWrapper,
-        .mx_RightPanel,
+        .mx_LeftPanel_outerWrapper,
         .mx_SetkaHomeLanding_card,
         .mx_SpaceRoomView_landing,
         [data-testid="widget-pip-container"],
         .mx_SetkaCallMini,
         .mx_SetkaCall_menu,
-        .mx_SetkaCallLobby_preview,
-        .mx_RoomView_setkaCall .mx_MainSplit
+        .mx_SetkaCallLobby_preview
     ) {
     backdrop-filter: blur(var(--setka-blur-strength)) saturate(120%) !important;
     -webkit-backdrop-filter: blur(var(--setka-blur-strength)) saturate(120%) !important;
 }
 
-/* Isolate composer backdrop blur on a static pseudo-layer so typing does not re-blur every keystroke */
-html[data-setka-client="true"] .mx_MessageComposer_wrapper {
+/* Isolate blur on a static ::before layer for scrolling containers (composer, RightPanel)
+   so scrolling timeline items or typing does not re-blur the backdrop every frame. */
+html[data-setka-client="true"] .mx_MessageComposer_wrapper,
+html[data-setka-client="true"] .mx_RightPanel {
     position: relative;
     isolation: isolate;
     contain: layout style;
 }
 
-html[data-setka-client="true"][data-setka-glass="on"][data-setka-blur="on"] .mx_MessageComposer_wrapper::before {
+html[data-setka-client="true"][data-setka-glass="on"][data-setka-blur="on"]
+    :is(
+        .mx_MessageComposer_wrapper,
+        .mx_RightPanel
+    )::before {
     content: "";
     position: absolute;
     inset: 0;
@@ -78,16 +82,27 @@ html[data-setka-client="true"]:is(:not([data-setka-blur="on"]), [data-setka-glas
         [data-testid="widget-pip-container"],
         .mx_SetkaCallMini,
         .mx_SetkaCall_menu,
-        .mx_SetkaCallLobby_preview,
-        .mx_RoomView_setkaCall .mx_MainSplit
+        .mx_SetkaCallLobby_preview
     ) {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
 }
 
-/* Legacy menus were painted with a solid fill ("old black design"): use the glass surface instead. */
-html[data-setka-client="true"] .mx_ContextualMenu {
-    background: var(--setka-surface, rgb(30 30 38 / 82%)) !important;
+/* Legacy menus & dropdowns: high-contrast frosted glass so menu labels never bleed into underlying text. */
+html[data-setka-client="true"] :is(.mx_ContextualMenu, [role="menu"], .mx_SetkaUserMenu_container) {
+    background: rgb(20 16 34 / 92%) !important;
+    background-color: rgb(20 16 34 / 92%) !important;
+    border: 1px solid rgb(255 255 255 / 16%) !important;
+    box-shadow: 0 18px 48px rgb(0 0 0 / 56%) !important;
+    color: rgb(255 255 255 / 94%) !important;
+}
+
+html[data-setka-client="true"][data-setka-theme-tone="light"] :is(.mx_ContextualMenu, [role="menu"], .mx_SetkaUserMenu_container) {
+    background: rgb(250 248 255 / 95%) !important;
+    background-color: rgb(250 248 255 / 95%) !important;
+    border: 1px solid rgb(28 20 48 / 14%) !important;
+    box-shadow: 0 18px 44px rgb(16 12 32 / 18%) !important;
+    color: rgb(24 20 34 / 94%) !important;
 }
 
 /* Floating call surfaces share the same glass material. */
@@ -113,4 +128,28 @@ html[data-setka-client="true"] .mx_SetkaCall_menu {
     background-size: cover;
     background-position: center;
     filter: blur(max(var(--setka-blur-strength, 10px), 24px)) brightness(0.65);
+}
+
+/* Cursor-following glass highlight */
+html[data-setka-client="true"][data-setka-cursor-glow="on"] .mx_SetkaCallCollapseBtn,
+html[data-setka-client="true"][data-setka-cursor-glow="on"] .mx_SetkaWallpaperVCard,
+html[data-setka-client="true"][data-setka-cursor-glow="on"] .mx_SetkaPreviewChip,
+html[data-setka-client="true"][data-setka-cursor-glow="on"] .mx_SetkaCard,
+html[data-setka-client="true"][data-setka-cursor-glow="on"] .mx_SetkaAppearancePreview {
+    position: relative;
+}
+
+html[data-setka-client="true"][data-setka-cursor-glow="on"] .mx_SetkaGlassGlow_active::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 1;
+    background: radial-gradient(
+        210px circle at var(--setka-glow-x, -999px) var(--setka-glow-y, -999px),
+        rgb(255 255 255 / 10%),
+        transparent 72%
+    );
+    transition: opacity 160ms ease;
 }

@@ -42,6 +42,12 @@ export function useEventEmitter(emitter: EventEmitter | undefined, eventName: st
             // Create event listener that calls handler function stored in ref
             const eventListener = (...args: any[]): void => savedHandler.current(...args);
 
+            // Prevent noisy MaxListenersExceededWarning when many timeline tiles observe shared Room/RoomState emitters.
+            const rawEmitter = emitter as unknown as { setMaxListeners?: (n: number) => void };
+            if (typeof rawEmitter.setMaxListeners === "function") {
+                rawEmitter.setMaxListeners(0);
+            }
+
             // Add event listener
             emitter.on(eventName, eventListener);
 

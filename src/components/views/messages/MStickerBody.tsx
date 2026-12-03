@@ -11,7 +11,6 @@ import { type ImageContent } from "matrix-js-sdk/src/types";
 
 import { ImageBodyBaseInner } from "./MImageReplyBody";
 import { BLURHASH_FIELD } from "../../../utils/image-media";
-import IconsShowStickersSvg from "../../../../res/img/icons-show-stickers.svg";
 import { type IBodyProps } from "./IBodyProps";
 import { MatrixClientPeg } from "../../../MatrixClientPeg";
 import { useMediaVisible } from "../../../hooks/useMediaVisible";
@@ -61,13 +60,16 @@ class MStickerBodyInner extends ImageBodyBaseInner {
     protected getPlaceholder(width: number, height: number): ReactNode {
         if (this.props.mxEvent.getContent().info?.[BLURHASH_FIELD]) return super.getPlaceholder(width, height);
         return (
-            <img
+            <span
                 aria-hidden
-                alt=""
                 className="mx_MStickerBody_placeholder"
-                src={IconsShowStickersSvg}
-                width="80"
-                height="80"
+                style={{
+                    display: "inline-block",
+                    width: width || 80,
+                    height: height || 80,
+                    borderRadius: 16,
+                    background: "rgb(255 255 255 / 8%)",
+                }}
                 onMouseEnter={this.onImageEnter}
                 onMouseLeave={this.onImageLeave}
             />

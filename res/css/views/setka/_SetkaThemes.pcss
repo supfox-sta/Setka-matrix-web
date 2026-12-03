@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
 
 /* Shared Setka surfaces — work on wallpaper in any Compound theme */
 html[data-setka-client="true"] {
-    --setka-surface: linear-gradient(155deg, rgb(32 32 36 / 0.78), rgb(18 18 22 / 0.74));
+    --setka-surface: var(--setka-panel-bubble-bg, linear-gradient(155deg, rgb(32 32 36 / 0.78), rgb(18 18 22 / 0.74)));
     --setka-surface-solid: rgb(28 28 32 / 0.9);
     --setka-surface-text: rgb(255 255 255 / 94%);
     --setka-surface-text-secondary: rgb(255 255 255 / 72%);
@@ -39,7 +39,7 @@ html[data-setka-client="true"] {
 }
 
 html[data-setka-client="true"][data-setka-theme-tone="light"] {
-    --setka-surface: linear-gradient(155deg, rgb(255 255 255 / 0.88), rgb(248 248 250 / 0.84));
+    --setka-surface: var(--setka-panel-bubble-bg, linear-gradient(155deg, rgb(255 255 255 / 0.88), rgb(248 248 250 / 0.84)));
     --setka-surface-solid: rgb(255 255 255 / 0.94);
     --setka-surface-text: rgb(18 18 22 / 94%);
     --setka-surface-text-secondary: rgb(18 18 22 / 68%);

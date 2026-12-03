@@ -11,6 +11,45 @@ html[data-setka-client="true"] .mx_LeftPanel {
     contain: layout style !important;
 }
 
+/* Disable CSS overflow-anchor so Element's JS ScrollPanel.restoreSavedScrollState never fights browser anchoring
+   (which caused upward pagination to bounce down and jump). Disable content-visibility:auto estimates on tiles so
+   initial load and upward pagination never jump from 76px estimates to real heights. */
+html[data-setka-client="true"] .mx_ScrollPanel,
+html[data-setka-client="true"] .mx_ScrollPanel .mx_RoomView_MessageList {
+    content-visibility: visible !important;
+    contain-intrinsic-size: auto !important;
+    overflow-anchor: none !important;
+}
+
+html[data-setka-client="true"] .mx_RoomView_MessageList > li.mx_EventTile[data-layout="bubble"] {
+    content-visibility: visible;
+    contain-intrinsic-size: auto;
+    overflow-anchor: none;
+}
+
+/* Disable paint containment when hovering/focusing a message so floating quick actions & avatars are never clipped */
+html[data-setka-client="true"] .mx_RoomView_MessageList > li.mx_EventTile[data-layout="bubble"]:hover,
+html[data-setka-client="true"] .mx_RoomView_MessageList > li.mx_EventTile[data-layout="bubble"]:focus-within {
+    content-visibility: visible !important;
+    contain: layout style !important;
+    z-index: 12;
+}
+
+/* Disable pointer hover/tooltip churn on passing tiles while actively scrolling */
+html[data-setka-client="true"] .mx_ScrollPanel[data-setka-scrolling="true"] .mx_RoomView_MessageList {
+    pointer-events: none !important;
+}
+
+/* Isolate LeftPanel virtualized scroller and individual rows for 60fps fast scrolling */
+html[data-setka-client="true"] .mx_LeftPanel_panel .mx_RoomListPanel [data-virtuoso-scroller="true"] {
+    contain: strict;
+    will-change: scroll-position;
+}
+
+html[data-setka-client="true"] .mx_LeftPanel_panel .mx_RoomListItemView {
+    contain: layout style paint;
+}
+
 /* Scroll surfaces and high-frequency items: never apply expensive backdrop-filter repaints */
 html[data-setka-client="true"] .mx_ScrollPanel,
 html[data-setka-client="true"] .mx_MessagePanel,

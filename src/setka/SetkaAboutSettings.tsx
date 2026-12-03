@@ -79,7 +79,12 @@ const SetkaAboutSettings: React.FC = () => {
     return (
         <div className="mx_SetkaAboutSettings">
             <header className="mx_SetkaAboutSettings_header">
-                <UserProfileIcon className="mx_SetkaAboutSettings_headerIcon" />
+                <img
+                    src="themes/setka/img/setka-logo.svg"
+                    alt={SETKA_WEB_CLIENT_NAME}
+                    className="mx_SetkaAboutSettings_headerLogo"
+                    style={{ width: 48, height: 48, borderRadius: 12, objectFit: "contain" }}
+                />
                 <div>
                     <h2 className="mx_SetkaAboutSettings_appName">{SETKA_WEB_CLIENT_NAME}</h2>
                     <p className="mx_SetkaAboutSettings_version">

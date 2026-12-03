@@ -9,14 +9,18 @@ import { Button, Text } from "@vector-im/compound-web";
 import { _t } from "../languageHandler";
 import BaseDialog from "../components/views/dialogs/BaseDialog";
 import DialogButtons from "../components/views/elements/DialogButtons";
+import QRCode from "../components/views/elements/QRCode";
 
 interface Props {
     onFinished: () => void;
+    initialPlatform?: "ios" | "android";
 }
 
 const STEPS = ["download", "install", "done"] as const;
+const APP_STORE_URL = "https://apps.apple.com/ru/app/%D1%81%D0%B5%D1%82%D0%BA%D0%B0-matrix/id6792517062";
 
-const SetkaAndroidDownloadDialog: React.FC<Props> = ({ onFinished }) => {
+const SetkaAndroidDownloadDialog: React.FC<Props> = ({ onFinished, initialPlatform = "ios" }) => {
+    const [platform, setPlatform] = useState<"ios" | "android">(initialPlatform);
     const [stepIndex, setStepIndex] = useState(0);
     const step = STEPS[stepIndex];
 
@@ -39,35 +43,81 @@ const SetkaAndroidDownloadDialog: React.FC<Props> = ({ onFinished }) => {
         <BaseDialog
             className="mx_SetkaAndroidDownloadDialog"
             onFinished={onFinished}
-            title={_t("setka|download|android_title")}
+            title={_t("setka|menu|download")}
             fixedWidth={false}
         >
-            <div className="mx_SetkaAndroidDownloadDialog_body">
-                <div className="mx_SetkaAndroidDownloadDialog_copy">
+            <div className="mx_SetkaDownloadDialog_tabs" role="tablist">
+                <button
+                    type="button"
+                    role="tab"
+                    aria-selected={platform === "ios"}
+                    className={"mx_SetkaDownloadDialog_tab" + (platform === "ios" ? " mx_SetkaDownloadDialog_tab_active" : "")}
+                    onClick={() => setPlatform("ios")}
+                >
+                    iPhone (App Store)
+                </button>
+                <button
+                    type="button"
+                    role="tab"
+                    aria-selected={platform === "android"}
+                    className={"mx_SetkaDownloadDialog_tab" + (platform === "android" ? " mx_SetkaDownloadDialog_tab_active" : "")}
+                    onClick={() => setPlatform("android")}
+                >
+                    Android (APK)
+                </button>
+            </div>
+
+            {platform === "ios" ? (
+                <div className="mx_SetkaDownloadDialog_ios">
+                    <div className="mx_SetkaDownloadDialog_qrWrap">
+                        <QRCode data={APP_STORE_URL} width={200} />
+                    </div>
                     <Text size="lg" weight="semibold">
-                        {_t(`setka|download|android_step_${step}_title`)}
+                        Сетка для iPhone и iPad
                     </Text>
-                    <Text size="md">{_t(`setka|download|android_step_${step}_body`)}</Text>
-                    {step === "download" && (
+                    <Text size="md">
+                        Наведите камеру телефона на QR-код или откройте страницу приложения в App Store.
+                    </Text>
+                    <div className="mx_SetkaDownloadDialog_actions">
                         <Button
                             kind="primary"
-                            onClick={() => window.open("https://setka-matrix.ru", "_blank", "noopener,noreferrer")}
+                            onClick={() => window.open(APP_STORE_URL, "_blank", "noopener,noreferrer")}
                         >
-                            {_t("setka|download|android_open_site")}
+                            Открыть в App Store
                         </Button>
-                    )}
-                    <DialogButtons
-                        primaryButton={_t(stepIndex === STEPS.length - 1 ? "action|ok" : "action|next")}
-                        onPrimaryButtonClick={onNext}
-                        hasCancel={stepIndex > 0}
-                        cancelButton={_t("action|back")}
-                        onCancel={onBack}
-                    />
+                        <Button kind="secondary" onClick={onFinished}>
+                            {_t("action|close")}
+                        </Button>
+                    </div>
                 </div>
-                <div className="mx_SetkaAndroidDownloadDialog_preview">
-                    <img src={imageSrc} alt="" />
+            ) : (
+                <div className="mx_SetkaAndroidDownloadDialog_body">
+                    <div className="mx_SetkaAndroidDownloadDialog_copy">
+                        <Text size="lg" weight="semibold">
+                            {_t(`setka|download|android_step_${step}_title`)}
+                        </Text>
+                        <Text size="md">{_t(`setka|download|android_step_${step}_body`)}</Text>
+                        {step === "download" && (
+                            <Button
+                                kind="primary"
+                                onClick={() => window.open("https://setka-matrix.ru", "_blank", "noopener,noreferrer")}
+                            >
+                                {_t("setka|download|android_open_site")}
+                            </Button>
+                        )}
+                        <DialogButtons
+                            primaryButton={_t(stepIndex === STEPS.length - 1 ? "action|ok" : "action|next")}
+                            onPrimaryButtonClick={onNext}
+                            hasCancel={stepIndex > 0}
+                            cancelButton={_t("action|back")}
+                            onCancel={onBack}
+                        />
+                    </div>
+                    <div className="mx_SetkaAndroidDownloadDialog_preview">
+                        <img src={imageSrc} alt="" />
+                    </div>
                 </div>
-            </div>
+            )}
         </BaseDialog>
     );
 };
