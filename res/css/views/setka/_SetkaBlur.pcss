@@ -135,7 +135,11 @@ html[data-setka-client="true"][data-setka-cursor-glow="on"] .mx_SetkaCallCollaps
 html[data-setka-client="true"][data-setka-cursor-glow="on"] .mx_SetkaWallpaperVCard,
 html[data-setka-client="true"][data-setka-cursor-glow="on"] .mx_SetkaPreviewChip,
 html[data-setka-client="true"][data-setka-cursor-glow="on"] .mx_SetkaCard,
-html[data-setka-client="true"][data-setka-cursor-glow="on"] .mx_SetkaAppearancePreview {
+html[data-setka-client="true"][data-setka-cursor-glow="on"] .mx_SetkaAppearancePreview,
+html[data-setka-client="true"][data-setka-cursor-glow="on"] .mx_LeftPanel_container,
+html[data-setka-client="true"][data-setka-cursor-glow="on"] .mx_RightPanel,
+html[data-setka-client="true"][data-setka-cursor-glow="on"] .mx_BaseCard,
+html[data-setka-client="true"][data-setka-cursor-glow="on"] .mx_EventTile[data-layout="bubble"]:not(.mx_EventTile_info) .mx_EventTile_line {
     position: relative;
 }
 
@@ -145,10 +149,10 @@ html[data-setka-client="true"][data-setka-cursor-glow="on"] .mx_SetkaGlassGlow_a
     inset: 0;
     border-radius: inherit;
     pointer-events: none;
-    z-index: 1;
+    z-index: 2;
     background: radial-gradient(
         180px circle at var(--setka-glow-x, -999px) var(--setka-glow-y, -999px),
-        rgb(255 255 255 / 4%),
+        rgb(255 255 255 / 5%),
         transparent 72%
     );
     transition: opacity 160ms ease;

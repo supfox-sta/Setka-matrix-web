@@ -42,10 +42,17 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
     min-width: 260px;
     max-width: 300px;
     padding: 0 !important;
+    padding-top: 0 !important;
     overflow: hidden !important;
+
+    > div,
+    [role="menu"] {
+        padding-top: 0 !important;
+    }
 
     div[role="separator"] {
         margin-inline: 0;
+        margin-top: 0 !important;
     }
 }
 
@@ -57,13 +64,13 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
     align-items: center;
     gap: var(--cpd-space-2x);
     width: 100%;
-    margin: 0;
+    margin: 0 !important;
     padding: var(--cpd-space-6x) var(--cpd-space-6x) var(--cpd-space-4x);
     box-sizing: border-box;
     text-align: center;
     background-size: cover;
     background-position: center;
-    border-radius: 0;
+    border-radius: 17px 17px 0 0;
 
     > * {
         position: relative;

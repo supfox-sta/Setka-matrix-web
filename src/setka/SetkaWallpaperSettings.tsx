@@ -4,7 +4,8 @@ Copyright 2026 Setka Matrix
 SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
 */
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import ImageIcon from "@vector-im/compound-design-tokens/assets/web/icons/image";
 
 import Modal from "../Modal";
 import SetkaWallpaperEditorDialog from "./SetkaWallpaperEditorDialog";
@@ -13,6 +14,7 @@ import {
     getSavedWallpaperPresets,
     getSetkaDefaultWallpaper,
     getSetkaPatternDataUrl,
+    importSetkaWallpaperImage,
     setSetkaDefaultWallpaper,
     SETKA_WALLPAPER_AUTO,
     SETKA_WALLPAPER_PRESETS,
@@ -35,6 +37,7 @@ function presetCardStyle(preset: SetkaWallpaperPreset): React.CSSProperties {
 }
 
 const SetkaWallpaperSettings: React.FC = () => {
+    const fileRef = useRef<HTMLInputElement>(null);
     const [style, setStyle] = useState(() => getSetkaDefaultWallpaper());
     const [savedPresets, setSavedPresets] = useState(() => getSavedWallpaperPresets());
 
@@ -49,6 +52,21 @@ const SetkaWallpaperSettings: React.FC = () => {
         setSetkaDefaultWallpaper(next);
         setStyle(next);
     }, []);
+
+    const onPhotoPicked = useCallback(
+        async (ev: React.ChangeEvent<HTMLInputElement>) => {
+            const file = ev.target.files?.[0];
+            ev.target.value = "";
+            if (!file) return;
+            try {
+                const customStyle = await importSetkaWallpaperImage(file);
+                onSelect(customStyle);
+            } catch {
+                // ignore quota/invalid image errors
+            }
+        },
+        [onSelect],
+    );
 
     const openEditor = useCallback(() => {
         Modal.createDialog(
@@ -115,6 +133,24 @@ const SetkaWallpaperSettings: React.FC = () => {
                 >
                     <span className="mx_SetkaWallpaperVCard_plus">+</span>
                 </button>
+
+                <button
+                    type="button"
+                    title="Поставить фото"
+                    aria-label="Поставить фото"
+                    className="mx_SetkaWallpaperVCard mx_SetkaWallpaperVCard_photo"
+                    onClick={() => fileRef.current?.click()}
+                >
+                    <ImageIcon width={24} height={24} aria-hidden="true" />
+                </button>
+
+                <input
+                    ref={fileRef}
+                    type="file"
+                    accept="image/*"
+                    className="mx_SetkaProfilePage_hiddenInput"
+                    onChange={onPhotoPicked}
+                />
             </div>
         </div>
     );

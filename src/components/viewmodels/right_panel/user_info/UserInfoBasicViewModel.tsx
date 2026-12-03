@@ -23,6 +23,7 @@ import { useTypedEventEmitter } from "../../../../hooks/useEventEmitter";
 import Modal from "../../../../Modal";
 import ErrorDialog from "../../../views/dialogs/ErrorDialog";
 import { _t } from "../../../../languageHandler";
+import { isSetkaHomeserver } from "../../../../setka/SetkaConfig";
 import { type IRoomPermissions } from "../../../views/right_panel/UserInfo";
 import { useMatrixClientContext } from "../../../../contexts/MatrixClientContext";
 import QuestionDialog from "../../../views/dialogs/QuestionDialog";
@@ -100,7 +101,11 @@ export const useRoomPermissions = (cli: MatrixClient, room: Room, user: RoomMemb
 };
 
 const useIsSynapseAdmin = (cli?: MatrixClient): boolean => {
-    return useAsyncMemo(async () => (cli ? cli.isSynapseAdministrator().catch(() => false) : false), [cli], false);
+    return useAsyncMemo(
+        async () => (cli && !isSetkaHomeserver(cli) ? cli.isSynapseAdministrator().catch(() => false) : false),
+        [cli],
+        false,
+    );
 };
 
 export const useRoomPowerLevels = (cli: MatrixClient, room: Room): IPowerLevelsContent => {

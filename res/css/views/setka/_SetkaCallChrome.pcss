@@ -375,8 +375,19 @@ html[data-setka-client="true"] .mx_RoomView_setkaCall .mx_MainSplit:not(:has(.mx
 }
 
 html[data-setka-client="true"] .mx_RoomView_setkaCall .mx_MainSplit > .mx_RightPanel_ResizeWrapper {
-    background: transparent !important;
-    border-top: 1px solid rgb(255 255 255 / 10%) !important;
+    background: rgb(14 10 28 / 24%) !important;
+    border-top: 1px solid rgb(255 255 255 / 12%) !important;
+    overflow: hidden;
+    min-height: 120px !important;
+    max-height: calc(100% - 220px) !important;
+}
+
+html[data-setka-client="true"] .mx_RoomView_setkaCall:not(.mx_RoomView_setkaCall_collapsed) .mx_MainSplit > .mx_RoomView_body.mx_MainSplit_call {
+    min-height: 220px !important;
+}
+
+html[data-setka-client="true"] .mx_RoomView_setkaCall .mx_CallView {
+    padding-bottom: 6px;
 }
 
 html[data-setka-client="true"] .mx_RoomView_setkaCall .mx_RightPanel {

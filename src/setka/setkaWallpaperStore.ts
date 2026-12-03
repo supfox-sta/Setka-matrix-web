@@ -28,6 +28,10 @@ export type SetkaWallpaperPattern =
     | "snow"
     | "geo"
     | "waves"
+    | "lines"
+    | "grid"
+    | "hex"
+    | "circuit"
     | "stars"
     | "dots"
     | "hearts"
@@ -48,10 +52,14 @@ export interface SetkaWallpaperPreset {
 
 export const SETKA_WALLPAPER_PATTERNS: { id: SetkaWallpaperPattern; label: string; emoji: string }[] = [
     { id: "setka", label: "Иконки", emoji: "💬" },
+    { id: "lines", label: "Линии", emoji: "📐" },
+    { id: "waves", label: "Волны", emoji: "〰️" },
+    { id: "grid", label: "Сетка", emoji: "🕸️" },
+    { id: "hex", label: "Соты", emoji: "⬡" },
+    { id: "circuit", label: "Вектор", emoji: "⚡" },
     { id: "snow", label: "Снег", emoji: "❄️" },
     { id: "stars", label: "Звёзды", emoji: "✨" },
-    { id: "geo", label: "Геометрия", emoji: "💠" },
-    { id: "waves", label: "Волны", emoji: "〰️" },
+    { id: "geo", label: "Фигуры", emoji: "💠" },
     { id: "dots", label: "Точки", emoji: "🫧" },
     { id: "hearts", label: "Сердца", emoji: "💜" },
     { id: "diamonds", label: "Ромбы", emoji: "♦️" },
@@ -193,6 +201,23 @@ export function getSetkaPatternDataUrl(
             `<path d="M135 104l16 20-16 20-16-20z"/>` +
             `<path d="M135 28l8 10-8 10-8-10z"/>` +
             `<path d="M45 122l8 10-8 10-8-10z"/>`;
+    } else if (pattern === "lines") {
+        body =
+            `<path d="M0 30L180 30M0 90L180 90M0 150L180 150"/>` +
+            `<path d="M30 0L30 180M150 0L150 180" stroke-opacity="0.45"/>`;
+    } else if (pattern === "grid") {
+        body =
+            `<path d="M0 45H180M0 90H180M0 135H180M45 0V180M90 0V180M135 0V180"/>`;
+    } else if (pattern === "hex") {
+        body =
+            `<polygon points="45,14 72,30 72,62 45,78 18,62 18,30"/>` +
+            `<polygon points="135,102 162,118 162,150 135,166 108,150 108,118"/>` +
+            `<polygon points="135,14 156,26 156,50 135,62 114,50 114,26" stroke-opacity="0.55"/>`;
+    } else if (pattern === "circuit") {
+        body =
+            `<path d="M18 42h36l16 18h40"/><circle cx="114" cy="60" r="4"/>` +
+            `<path d="M162 126h-42l-18-20H62"/><circle cx="58" cy="106" r="4"/>` +
+            `<path d="M28 148h52l14-14"/><circle cx="96" cy="132" r="3"/>`;
     }
     const content = angle ? `<g transform="rotate(${angle} 90 90)">${body}</g>` : body;
     return (
@@ -352,6 +377,12 @@ export function resolveSetkaWallpaperStyle(
         backgroundImage: isDarkTheme ? SETKA_WALLPAPER_DARK_URL : SETKA_WALLPAPER_LIGHT_URL,
         blurPx,
     };
+}
+
+export function getSetkaPatternFromStyle(style: SetkaWallpaperStyle | null | undefined): SetkaWallpaperPattern {
+    if (!style || !style.startsWith(GRADIENT_PREFIX)) return "setka";
+    const parts = style.slice(GRADIENT_PREFIX.length).split(",");
+    return (parts[3] as SetkaWallpaperPattern) || "setka";
 }
 
 export function getEffectiveSetkaWallpaper(

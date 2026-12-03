@@ -8,3 +8,7 @@
 /src/modules.js
 /build_config.yaml
 /node-modules
+
+node_modules/
+
+ode_modules/

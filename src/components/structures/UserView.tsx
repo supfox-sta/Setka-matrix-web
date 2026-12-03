@@ -58,9 +58,14 @@ export default class UserView extends React.Component<IProps, IState> {
 
     private async loadProfileInfo(): Promise<void> {
         this.setState({ loading: true });
+        const domain = this.context.getDomain();
+        const normalizedUserId =
+            this.props.userId.startsWith("@") && !this.props.userId.includes(":") && domain
+                ? `${this.props.userId}:${domain}`
+                : this.props.userId;
         let profileInfo: Awaited<ReturnType<MatrixClient["getProfileInfo"]>>;
         try {
-            profileInfo = await this.context.getProfileInfo(this.props.userId);
+            profileInfo = await this.context.getProfileInfo(normalizedUserId);
         } catch (err) {
             Modal.createDialog(ErrorDialog, {
                 title: _t("error_dialog|error_loading_user_profile"),
@@ -71,7 +76,7 @@ export default class UserView extends React.Component<IProps, IState> {
         }
         const fakeEvent = new MatrixEvent({ type: "m.room.member", content: profileInfo });
         // We pass an empty string room ID here, this is slight abuse of the class to simplify code
-        const member = new RoomMember("", this.props.userId);
+        const member = new RoomMember("", normalizedUserId);
         member.setMembershipEvent(fakeEvent);
         this.setState({ member, loading: false });
     }

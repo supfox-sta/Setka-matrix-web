@@ -14,7 +14,7 @@ import {
 } from "./setkaMxcMediaUtils";
 import { getCachedAuthedAvatarUrl, resolveAuthedAvatarFallbackUrl } from "./setkaAuthedAvatarCache";
 
-function useAuthedSetkaMediaUrl(client: MatrixClient, url: string | null | undefined): string | undefined {
+export function useAuthedSetkaMediaUrl(client: MatrixClient, url: string | null | undefined): string | undefined {
     const [resolvedUrl, setResolvedUrl] = useState<string | undefined>(() =>
         url ? getCachedAuthedAvatarUrl(url) : undefined,
     );

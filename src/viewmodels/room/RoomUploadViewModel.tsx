@@ -84,6 +84,7 @@ export class RoomUploadViewModel
         room.on(RoomEvent.CurrentStateUpdated, this.onRoomCurrentStateUpdated);
         this.disposables.trackListener(room, RoomEvent.CurrentStateUpdated, this.onRoomCurrentStateUpdated);
 
+        (moduleComposerApi as { setMaxListeners?: (n: number) => void }).setMaxListeners?.(0);
         moduleComposerApi.on(ModuleComposerApiEvents.UploaderOptionsChanged, this.onUploaderOptionsChanged);
         this.disposables.trackListener(
             moduleComposerApi,

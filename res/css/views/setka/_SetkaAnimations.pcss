@@ -259,3 +259,17 @@ html[data-setka-client="true"] .mx_RightPanel .mx_BaseCard {
 html[data-setka-client="true"] .mx_EventTile.mx_EventTile_setkaEnter .mx_EventTile_line {
     animation: mx_SetkaNewMsgIn 240ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
 }
+
+/* Smooth SpacePanel, LeftPanel & RightPanel collapse/expand */
+html[data-setka-client="true"] .mx_SpacePanel {
+    transition: width 240ms cubic-bezier(0.22, 1, 0.36, 1), min-width 240ms cubic-bezier(0.22, 1, 0.36, 1), padding 240ms ease;
+}
+
+html[data-setka-client="true"] .mx_LeftPanel_wrapper,
+html[data-setka-client="true"] .mx_LeftPanel_container {
+    transition: width 240ms cubic-bezier(0.22, 1, 0.36, 1), min-width 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease, transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html[data-setka-client="true"] .mx_RightPanel_ResizeWrapper {
+    transition: width 240ms cubic-bezier(0.22, 1, 0.36, 1), flex-basis 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease;
+}

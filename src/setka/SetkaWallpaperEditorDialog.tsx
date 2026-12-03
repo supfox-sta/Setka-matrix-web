@@ -3,19 +3,16 @@ Copyright 2026 Setka Matrix
 SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
 */
 
-import React, { useCallback, useMemo, useRef, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 
 import BaseDialog from "../components/views/dialogs/BaseDialog";
 import AccessibleButton from "../components/views/elements/AccessibleButton";
-import { _t } from "../languageHandler";
 import {
     getSetkaPatternDataUrl,
-    importSetkaWallpaperImage,
     saveCustomWallpaperPreset,
     SETKA_WALLPAPER_ANGLES,
     SETKA_WALLPAPER_PATTERNS,
     SETKA_WALLPAPER_PRESETS,
-    SetkaWallpaperQuotaError,
     toSetkaGradientWallpaperStyle,
     type SetkaWallpaperPattern,
 } from "./setkaWallpaperStore";
@@ -28,7 +25,6 @@ interface Props {
 const EMOJI_CHOICES = ["🎨", "🌌", "❄️", "🔥", "🌿", "✨", "💜", "🌊"];
 
 const SetkaWallpaperEditorDialog: React.FC<Props> = ({ onApply, onFinished }) => {
-    const fileRef = useRef<HTMLInputElement>(null);
     const [baseColor, setBaseColor] = useState("#120e29");
     const [accentColor, setAccentColor] = useState("#7c5cff");
     const [pattern, setPattern] = useState<SetkaWallpaperPattern>("setka");
@@ -36,7 +32,6 @@ const SetkaWallpaperEditorDialog: React.FC<Props> = ({ onApply, onFinished }) =>
     const [isDark, setIsDark] = useState(true);
     const [emoji, setEmoji] = useState("🎨");
     const [name, setName] = useState("");
-    const [error, setError] = useState<string | null>(null);
 
     const previewStyle = useMemo<React.CSSProperties>(() => {
         const patternUrl = getSetkaPatternDataUrl(pattern, isDark, angle);
@@ -65,24 +60,6 @@ const SetkaWallpaperEditorDialog: React.FC<Props> = ({ onApply, onFinished }) =>
         onFinished();
     }, [accentColor, angle, baseColor, emoji, isDark, name, onApply, onFinished, pattern]);
 
-    const onCustomFile = useCallback(
-        async (ev: React.ChangeEvent<HTMLInputElement>) => {
-            const file = ev.target.files?.[0];
-            ev.target.value = "";
-            if (!file) return;
-            try {
-                const customStyle = await importSetkaWallpaperImage(file);
-                onApply(customStyle);
-                onFinished();
-            } catch (e) {
-                setError(
-                    e instanceof SetkaWallpaperQuotaError ? _t("setka|wallpaper|quota_error") : _t("common|error"),
-                );
-            }
-        },
-        [onApply, onFinished],
-    );
-
     return (
         <BaseDialog
             className="mx_SetkaWallpaperEditorDialog"
@@ -103,8 +80,6 @@ const SetkaWallpaperEditorDialog: React.FC<Props> = ({ onApply, onFinished }) =>
                         Топ 🔥
                     </div>
                 </div>
-
-                {error && <p className="mx_SetkaWallpaperSettings_error">{error}</p>}
 
                 <div className="mx_SetkaWallpaperEditor_section">
                     <span className="mx_SetkaWallpaperEditor_label">Узор</span>
@@ -186,7 +161,7 @@ const SetkaWallpaperEditorDialog: React.FC<Props> = ({ onApply, onFinished }) =>
                 </div>
 
                 <div className="mx_SetkaWallpaperEditor_section">
-                    <span className="mx_SetkaWallpaperEditor_label">Значок</span>
+                    <span className="mx_SetkaWallpaperEditor_label">Значок и название</span>
                     <div className="mx_SetkaWallpaperEditor_chips">
                         {EMOJI_CHOICES.map((em) => (
                             <button
@@ -199,31 +174,19 @@ const SetkaWallpaperEditorDialog: React.FC<Props> = ({ onApply, onFinished }) =>
                             </button>
                         ))}
                     </div>
-                    <input
-                        type="text"
-                        className="mx_SetkaAppearanceSettings_hexInput"
-                        placeholder="Название темы"
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                    />
+                    <div className="mx_SetkaWallpaperCreator_actions">
+                        <input
+                            type="text"
+                            className="mx_SetkaAppearanceSettings_hexInput"
+                            placeholder="Название темы"
+                            value={name}
+                            onChange={(e) => setName(e.target.value)}
+                        />
+                        <AccessibleButton kind="primary" onClick={onSave}>
+                            Применить
+                        </AccessibleButton>
+                    </div>
                 </div>
-
-                <div className="mx_SetkaWallpaperCreator_actions">
-                    <AccessibleButton kind="primary" onClick={onSave}>
-                        Сохранить и применить
-                    </AccessibleButton>
-                    <AccessibleButton kind="secondary" onClick={() => fileRef.current?.click()}>
-                        {_t("setka|wallpaper|custom")}
-                    </AccessibleButton>
-                </div>
-
-                <input
-                    ref={fileRef}
-                    type="file"
-                    accept="image/*"
-                    className="mx_SetkaProfilePage_hiddenInput"
-                    onChange={onCustomFile}
-                />
             </div>
         </BaseDialog>
     );

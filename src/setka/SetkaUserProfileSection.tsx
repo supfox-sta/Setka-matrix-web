@@ -11,12 +11,11 @@ import { logger } from "matrix-js-sdk/src/logger";
 import { _t } from "../languageHandler";
 import CopyableText from "../components/views/elements/CopyableText";
 import BaseAvatar from "../components/views/avatars/BaseAvatar";
-import { mediaFromMxc } from "../customisations/Media";
 import { fetchSetkaProfile, type SetkaProfile } from "./SetkaProfileApi";
 import { getSetkaHeroTheme } from "./setkaColorUtils";
 import UserIdentifierCustomisations from "../customisations/UserIdentifier";
-import { SetkaMxcBackground, SetkaMxcAvatar } from "./SetkaMxcMedia";
-import { isSetkaMxcVideo } from "./setkaMxcMediaUtils";
+import { SetkaMxcBackground, SetkaMxcAvatar, useAuthedSetkaMediaUrl } from "./SetkaMxcMedia";
+import { isSetkaMxcVideo, mxcToDownloadUrl } from "./setkaMxcMediaUtils";
 
 interface Props {
     client: MatrixClient;
@@ -50,13 +49,12 @@ const SetkaUserProfileSection: React.FC<Props> = ({ client, userId, displayName,
 
     const accent = profile.color ?? "#7B61FF";
     const heroTheme = getSetkaHeroTheme(accent, Boolean(profile.background_mxc));
-    const avatarUrl = !avatarIsVideo && avatarMxcUrl ? client.mxcUrlToHttp(avatarMxcUrl, 120, 120, "crop") : undefined;
-    const statusUrl = profile.status_emoji_mxc
-        ? mediaFromMxc(profile.status_emoji_mxc).getSquareThumbnailHttp(24)
-        : undefined;
-    const badgeUrl = profile.badge_emoji_mxc
-        ? mediaFromMxc(profile.badge_emoji_mxc).getSquareThumbnailHttp(24)
-        : undefined;
+    const avatarRawUrl = !avatarIsVideo && avatarMxcUrl ? mxcToDownloadUrl(client, avatarMxcUrl) : undefined;
+    const avatarUrl = useAuthedSetkaMediaUrl(client, avatarRawUrl);
+    const statusRawUrl = profile.status_emoji_mxc ? mxcToDownloadUrl(client, profile.status_emoji_mxc) : undefined;
+    const statusUrl = useAuthedSetkaMediaUrl(client, statusRawUrl);
+    const badgeRawUrl = profile.badge_emoji_mxc ? mxcToDownloadUrl(client, profile.badge_emoji_mxc) : undefined;
+    const badgeUrl = useAuthedSetkaMediaUrl(client, badgeRawUrl);
     const userIdentifier = UserIdentifierCustomisations.getDisplayUserIdentifier(userId, {
         withDisplayName: false,
     });
@@ -98,13 +96,18 @@ const SetkaUserProfileSection: React.FC<Props> = ({ client, userId, displayName,
                         <div className="mx_SetkaDmProfileSection_nameRow">
                             <h1 className="mx_SetkaDmProfileSection_name">{displayName}</h1>
                             {badgeUrl && <img className="mx_SetkaDmProfileSection_badge" src={badgeUrl} alt="" />}
+                            {statusUrl && <img className="mx_SetkaDmProfileSection_status" src={statusUrl} alt="" />}
                         </div>
-                        {statusUrl && <img className="mx_SetkaDmProfileSection_status" src={statusUrl} alt="" />}
-                        {profile.bio && <p className="mx_SetkaDmProfileSection_bio">{profile.bio}</p>}
                     </div>
                 </div>
             </div>
             <div className="mx_SetkaDmProfileSection_info">
+                {profile.bio && (
+                    <div className="mx_SetkaDmProfileSection_infoRow">
+                        <span className="mx_SetkaDmProfileSection_infoLabel">О себе</span>
+                        <span className="mx_SetkaDmProfileSection_bio">{profile.bio}</span>
+                    </div>
+                )}
                 <div className="mx_SetkaDmProfileSection_infoRow">
                     <span className="mx_SetkaDmProfileSection_infoLabel">{_t("settings|general|username")}</span>
                     <CopyableText getTextToCopy={() => userIdentifier}>{userIdentifier}</CopyableText>

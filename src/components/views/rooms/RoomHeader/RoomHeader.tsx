@@ -7,7 +7,7 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only OR LicenseRef-Element-Com
 Please see LICENSE files in the repository root for full details.
 */
 
-import React, { type JSX, useCallback, useContext, useState } from "react";
+import React, { type JSX, useCallback, useContext, useEffect, useState } from "react";
 import { Text, Button, IconButton, Menu, MenuItem, Tooltip } from "@vector-im/compound-web";
 import VideoCallIcon from "@vector-im/compound-design-tokens/assets/web/icons/video-call-solid";
 import VoiceCallIcon from "@vector-im/compound-design-tokens/assets/web/icons/voice-call-solid";
@@ -18,7 +18,8 @@ import NotificationsIcon from "@vector-im/compound-design-tokens/assets/web/icon
 import VerifiedIcon from "@vector-im/compound-design-tokens/assets/web/icons/verified";
 import ErrorIcon from "@vector-im/compound-design-tokens/assets/web/icons/error-solid";
 import PublicIcon from "@vector-im/compound-design-tokens/assets/web/icons/public";
-import { HistoryVisibility, JoinRule, type Room } from "matrix-js-sdk/src/matrix";
+import { HistoryVisibility, JoinRule, RoomMemberEvent, type Room } from "matrix-js-sdk/src/matrix";
+import * as WhoIsTyping from "../../../../WhoIsTyping";
 import { type ViewRoomOpts } from "@matrix-org/react-sdk-module-api/lib/lifecycles/RoomViewLifecycle";
 import { Flex, Box, StatusTextView } from "@element-hq/web-shared-components";
 import { CallType } from "matrix-js-sdk/src/webrtc/call";
@@ -450,6 +451,50 @@ function historyVisibilityIcon(historyVisibility: HistoryVisibility): JSX.Elemen
     }
 }
 
+function formatSetkaTypingText(users: ReturnType<typeof WhoIsTyping.usersTypingApartFromMeAndIgnored>, isDirectMessage: boolean): string {
+    if (users.length === 0) return "";
+    if (isDirectMessage && users.length === 1) return "печатает";
+    const names = users.map((u) => u.name || u.userId);
+    if (names.length === 1) return `${names[0]} печатает`;
+    if (names.length === 2) return `${names[0]} и ${names[1]} печатают`;
+    return `${names[0]}, ${names[1]} и ещё ${names.length - 2} печатают`;
+}
+
+const SetkaHeaderTypingIndicator: React.FC<{ room: Room; isDirectMessage: boolean }> = ({
+    room,
+    isDirectMessage,
+}) => {
+    const client = useMatrixClientContext();
+    const [typingUsers, setTypingUsers] = useState(() => WhoIsTyping.usersTypingApartFromMeAndIgnored(room));
+
+    useEffect(() => {
+        setTypingUsers(WhoIsTyping.usersTypingApartFromMeAndIgnored(room));
+        const onTyping = (_ev: unknown, member: { roomId: string }): void => {
+            if (member.roomId === room.roomId) {
+                setTypingUsers(WhoIsTyping.usersTypingApartFromMeAndIgnored(room));
+            }
+        };
+        client.on(RoomMemberEvent.Typing, onTyping);
+        return () => {
+            client.off(RoomMemberEvent.Typing, onTyping);
+        };
+    }, [client, room]);
+
+    if (typingUsers.length === 0) return null;
+    const text = formatSetkaTypingText(typingUsers, isDirectMessage);
+
+    return (
+        <div className="mx_SetkaHeaderTyping" aria-live="polite">
+            <span className="mx_SetkaHeaderTyping_dots" aria-hidden="true">
+                <i />
+                <i />
+                <i />
+            </span>
+            <span className="mx_SetkaHeaderTyping_text">{text}</span>
+        </div>
+    );
+};
+
 export default function RoomHeader({
     room,
     extraButtons,
@@ -571,6 +616,9 @@ export default function RoomHeader({
 
                             {isRoomEncrypted && historyVisibilityIcon(historyVisibility)}
                         </Text>
+                        {isSetka && room instanceof LocalRoom === false && (
+                            <SetkaHeaderTypingIndicator room={room} isDirectMessage={isDirectMessage} />
+                        )}
                     </Box>
                 </button>
                 {/* If the room is local-only then we don't want to show any additional buttons, as it won't work */}

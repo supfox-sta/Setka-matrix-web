@@ -11,14 +11,17 @@ import { useTheme } from "../hooks/useTheme";
 import {
     getEffectiveSetkaWallpaper,
     getSetkaCustomWallpaperImageId,
+    getSetkaPatternFromStyle,
     getSetkaRoomWallpaper,
     getSetkaDefaultWallpaper,
     subscribeSetkaWallpaper,
+    type SetkaWallpaperPattern,
 } from "./setkaWallpaperStore";
 import { getSetkaWallpaperImageObjectUrl } from "./setkaWallpaperImageDb";
 import { isSetkaHomeserver } from "./SetkaConfig";
 import { applySetkaAppearanceToDocument, readSetkaAppearance, subscribeSetkaAppearance } from "./setkaAppearanceStore";
 import SetkaNewYearOverlay from "./SetkaNewYearOverlay";
+import SetkaOnboardingTour from "./SetkaOnboardingTour";
 
 interface Props {
     client: MatrixClient;
@@ -116,7 +119,11 @@ const GLASS_GLOW_SELECTOR = [
     ".mx_RoomHeader",
     ".mx_MessageComposer_wrapper",
     ".mx_LeftPanel_container",
+    ".mx_LeftPanel",
     ".mx_SpacePanel",
+    ".mx_RightPanel",
+    ".mx_BaseCard",
+    ".mx_EventTile[data-layout=\"bubble\"]:not(.mx_EventTile_info) .mx_EventTile_line",
     ".mx_Dialog",
     ".mx_SetkaUserMenu_container",
     ".mx_SetkaCallCollapseBtn",
@@ -244,6 +251,23 @@ const SetkaWallpaperHost: React.FC<Props> = ({ client, currentRoomId }) => {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [enabled, currentRoomId, isDarkTheme, customImageUrl, revision]);
 
+    const patternKind = useMemo<SetkaWallpaperPattern>(
+        () => getSetkaPatternFromStyle(activeStyle),
+        [activeStyle],
+    );
+
+    const patternAnimClass = useMemo(() => {
+        if (patternKind === "snow") return "mx_SetkaWallpaperLayer_animSnow";
+        if (patternKind === "waves" || patternKind === "lines") return "mx_SetkaWallpaperLayer_animWaves";
+        if (patternKind === "stars" || patternKind === "dots" || patternKind === "hearts") {
+            return "mx_SetkaWallpaperLayer_animStars";
+        }
+        if (patternKind === "geo" || patternKind === "diamonds" || patternKind === "hex" || patternKind === "circuit") {
+            return "mx_SetkaWallpaperLayer_animGeo";
+        }
+        return "mx_SetkaWallpaperLayer_animSetka";
+    }, [patternKind]);
+
     const layerSeqRef = useRef(0);
     const [activeLayer, setActiveLayer] = useState<{ id: number; sig: string; spec: WallpaperCssSpec } | null>(null);
     const [exitingLayer, setExitingLayer] = useState<{ id: number; spec: WallpaperCssSpec } | null>(null);
@@ -297,13 +321,16 @@ const SetkaWallpaperHost: React.FC<Props> = ({ client, currentRoomId }) => {
                     <div
                         key={`active-${activeLayer.id}`}
                         className={
-                            "mx_SetkaWallpaperLayer" + (exitingLayer ? " mx_SetkaWallpaperLayer_enter" : "")
+                            "mx_SetkaWallpaperLayer " +
+                            patternAnimClass +
+                            (exitingLayer ? " mx_SetkaWallpaperLayer_enter" : "")
                         }
                         style={activeLayer.spec}
                     />
                 )}
             </div>
             <SetkaNewYearOverlay />
+            <SetkaOnboardingTour />
         </>
     );
 };

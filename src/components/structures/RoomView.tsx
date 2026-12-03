@@ -2713,11 +2713,12 @@ export class RoomView extends React.Component<IRoomProps, IRoomState> {
         // so the stacked call+chat layout must key off the main split content type instead.
         const setkaCallLayout =
             isSetkaHomeserver(this.context.client) && this.state.mainSplitContentType === MainSplitContentType.Call;
+        const effectiveCallCollapsed = setkaCallLayout && Boolean(this.state.setkaCallCollapsed) && Boolean(showRightPanel);
 
         const mainClasses = classNames("mx_RoomView", {
             mx_RoomView_inCall: Boolean(activeCall),
             mx_RoomView_setkaCall: setkaCallLayout,
-            mx_RoomView_setkaCall_collapsed: setkaCallLayout && Boolean(this.state.setkaCallCollapsed),
+            mx_RoomView_setkaCall_collapsed: effectiveCallCollapsed,
             mx_RoomView_immersive: mainSplitContentType !== MainSplitContentType.Timeline,
         });
 
@@ -2783,11 +2784,15 @@ export class RoomView extends React.Component<IRoomProps, IRoomState> {
                                 <button
                                     type="button"
                                     className="mx_SetkaCallCollapseBtn"
-                                    onClick={() =>
-                                        this.setState((prev) => ({ setkaCallCollapsed: !prev.setkaCallCollapsed }))
-                                    }
+                                    onClick={() => {
+                                        const nextCollapsed = !effectiveCallCollapsed;
+                                        if (nextCollapsed && !this.state.showRightPanel && this.state.room) {
+                                            ensureSetkaCallChatOpen(this.state.room.roomId);
+                                        }
+                                        this.setState({ setkaCallCollapsed: nextCollapsed });
+                                    }}
                                 >
-                                    {this.state.setkaCallCollapsed ? "▼ Показать звонок" : "▲ Свернуть звонок"}
+                                    {effectiveCallCollapsed ? "▼ Показать звонок" : "▲ Свернуть звонок"}
                                 </button>
                             </div>
                         )}
