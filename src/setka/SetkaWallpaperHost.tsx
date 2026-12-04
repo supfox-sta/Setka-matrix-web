@@ -22,6 +22,7 @@ import { isSetkaHomeserver } from "./SetkaConfig";
 import { applySetkaAppearanceToDocument, readSetkaAppearance, subscribeSetkaAppearance } from "./setkaAppearanceStore";
 import SetkaNewYearOverlay from "./SetkaNewYearOverlay";
 import SetkaOnboardingTour from "./SetkaOnboardingTour";
+import SetkaInteractivePatternCanvas from "./SetkaInteractivePatternCanvas";
 
 interface Props {
     client: MatrixClient;
@@ -39,6 +40,7 @@ interface WallpaperCssSpec {
 function buildWallpaperCssSpec(
     wallpaper: { backgroundImage?: string; backgroundColor?: string; accentColor?: string; isDarkOverride?: boolean } | null,
     isDarkTheme = true,
+    omitSvgPattern = false,
 ): WallpaperCssSpec | null {
     if (!wallpaper?.backgroundImage && !wallpaper?.backgroundColor) {
         return null;
@@ -55,6 +57,15 @@ function buildWallpaperCssSpec(
 
     if (wallpaper.backgroundImage) {
         const isSvgPattern = wallpaper.backgroundImage.startsWith("data:image/svg+xml");
+        if (isSvgPattern && omitSvgPattern) {
+            return {
+                backgroundColor: baseColor,
+                backgroundImage: `${topGradient}, ${baseGradient}`,
+                backgroundSize: "cover, cover",
+                backgroundPosition: "center, center",
+                backgroundRepeat: "no-repeat",
+            };
+        }
         return {
             backgroundColor: baseColor,
             backgroundImage: `${topGradient}, url("${wallpaper.backgroundImage}"), ${baseGradient}`,
@@ -76,10 +87,11 @@ function buildWallpaperCssSpec(
 function applyWallpaperStyles(
     wallpaper: { backgroundImage?: string; backgroundColor?: string; accentColor?: string; isDarkOverride?: boolean } | null,
     isDarkTheme = true,
+    omitSvgPattern = false,
 ): WallpaperCssSpec | null {
     const root = document.documentElement;
     const body = document.body;
-    const spec = buildWallpaperCssSpec(wallpaper, isDarkTheme);
+    const spec = buildWallpaperCssSpec(wallpaper, isDarkTheme, omitSvgPattern);
 
     if (spec) {
         root.style.setProperty("--setka-wallpaper-image", spec.backgroundImage);
@@ -139,6 +151,9 @@ const SetkaWallpaperHost: React.FC<Props> = ({ client, currentRoomId }) => {
     const isDarkTheme = themeState.theme.includes("dark");
     const [revision, setRevision] = useState(0);
     const [cursorGlow, setCursorGlow] = useState(() => readSetkaAppearance().cursorGlow !== false);
+    const [wallpaperMouseMode, setWallpaperMouseMode] = useState(
+        () => readSetkaAppearance().wallpaperMouseMode ?? "canvas",
+    );
     const [customImageState, setCustomImageState] = useState<{ imageId: string | null; url: string | null }>({
         imageId: null,
         url: null,
@@ -162,7 +177,10 @@ const SetkaWallpaperHost: React.FC<Props> = ({ client, currentRoomId }) => {
 
     useEffect(() => {
         if (!enabled) return;
-        return subscribeSetkaAppearance((next) => setCursorGlow(next.cursorGlow !== false));
+        return subscribeSetkaAppearance((next) => {
+            setCursorGlow(next.cursorGlow !== false);
+            setWallpaperMouseMode(next.wallpaperMouseMode ?? "canvas");
+        });
     }, [enabled]);
 
     useEffect(() => {
@@ -283,12 +301,13 @@ const SetkaWallpaperHost: React.FC<Props> = ({ client, currentRoomId }) => {
         if (isCustomImagePending) {
             return;
         }
-        const spec = applyWallpaperStyles(wallpaper, isDarkTheme);
+        const omitSvg = wallpaperMouseMode === "canvas" && patternKind !== "none";
+        const spec = applyWallpaperStyles(wallpaper, isDarkTheme, omitSvg);
         if (!spec) {
             setActiveLayer(null);
             return;
         }
-        const sig = `${spec.backgroundColor}|${spec.backgroundImage}`;
+        const sig = `${spec.backgroundColor}|${spec.backgroundImage}|${omitSvg ? "canvas" : "svg"}`;
         setActiveLayer((prev) => {
             if (prev?.sig === sig) return prev;
             if (prev) {
@@ -297,7 +316,7 @@ const SetkaWallpaperHost: React.FC<Props> = ({ client, currentRoomId }) => {
             layerSeqRef.current += 1;
             return { id: layerSeqRef.current, sig, spec };
         });
-    }, [enabled, wallpaper, isCustomImagePending, isDarkTheme]);
+    }, [enabled, wallpaper, isCustomImagePending, isDarkTheme, wallpaperMouseMode, patternKind]);
 
     useEffect(() => {
         if (!exitingLayer) return;
@@ -326,6 +345,13 @@ const SetkaWallpaperHost: React.FC<Props> = ({ client, currentRoomId }) => {
                             (exitingLayer ? " mx_SetkaWallpaperLayer_enter" : "")
                         }
                         style={activeLayer.spec}
+                    />
+                )}
+                {wallpaperMouseMode === "canvas" && (
+                    <SetkaInteractivePatternCanvas
+                        pattern={patternKind}
+                        isDark={wallpaper?.isDarkOverride ?? isDarkTheme}
+                        accentColor={wallpaper?.accentColor}
                     />
                 )}
             </div>

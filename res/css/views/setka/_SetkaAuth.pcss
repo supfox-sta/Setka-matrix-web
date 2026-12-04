@@ -1,0 +1,204 @@
+/*
+Copyright 2026 Setka Matrix
+SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
+*/
+
+.mx_SetkaAuthBackdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.mx_SetkaAuthBackdrop_layer {
+    animation: mx_SetkaAuthBgIn 800ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes mx_SetkaAuthBgIn {
+    0% {
+        opacity: 0;
+        transform: scale(1.04);
+    }
+    100% {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+.mx_AuthPage.mx_SetkaAuthPage {
+    position: relative;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
+    box-sizing: border-box;
+    background: transparent !important;
+}
+
+.mx_SetkaAuthPage .mx_AuthPage_modal.mx_SetkaAuthModal {
+    position: relative;
+    z-index: 2;
+    width: min(440px, 94vw) !important;
+    max-width: min(440px, 94vw) !important;
+    min-width: 0 !important;
+    margin: auto !important;
+    border-radius: 24px !important;
+    border: 1px solid rgb(255 255 255 / 14%) !important;
+    background: rgb(20 16 38 / 78%) !important;
+    backdrop-filter: blur(26px) saturate(145%) !important;
+    -webkit-backdrop-filter: blur(26px) saturate(145%) !important;
+    box-shadow:
+        0 28px 80px rgb(0 0 0 / 55%),
+        inset 0 1px 0 rgb(255 255 255 / 14%) !important;
+    overflow: hidden;
+    animation: mx_SetkaAuthCardIn 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mx_SetkaAuthPage .mx_AuthPage_modal.mx_SetkaAuthModal:has(.mx_SetkaSKeySplash) {
+    width: min(760px, 94vw) !important;
+    max-width: min(760px, 94vw) !important;
+}
+
+@keyframes mx_SetkaAuthCardIn {
+    0% {
+        opacity: 0;
+        transform: translateY(18px) scale(0.96);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.mx_SetkaAuthPage .mx_AuthPage_modalContent {
+    width: 100%;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    background: transparent !important;
+}
+
+.mx_SetkaAuthPage .mx_AuthHeader {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    width: 100% !important;
+    padding: 20px 26px 8px !important;
+    box-sizing: border-box;
+    background: transparent !important;
+}
+
+.mx_SetkaAuthPage .mx_AuthHeaderLogo {
+    margin: 0 !important;
+}
+
+.mx_SetkaAuthPage .mx_AuthHeaderLogo img {
+    height: 44px !important;
+    width: auto !important;
+}
+
+.mx_SetkaAuthPage .mx_AuthBody {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 8px 26px 26px !important;
+    box-sizing: border-box;
+    background: transparent !important;
+}
+
+.mx_SetkaAuthPage .mx_AuthBody h1,
+.mx_SetkaAuthPage .mx_AuthBody h2 {
+    margin-top: 4px;
+    font-size: 24px;
+    font-weight: 700;
+    text-align: center;
+    color: #fff;
+}
+
+.mx_SetkaAuthPage .mx_ServerPicker {
+    margin: 6px 0 12px !important;
+    padding: 8px 12px !important;
+    border-radius: 12px !important;
+    background: rgb(255 255 255 / 5%) !important;
+    border: 1px solid rgb(255 255 255 / 10%) !important;
+    text-align: center;
+}
+
+.mx_SetkaAuthPage .mx_ServerPicker_server {
+    justify-content: center;
+}
+
+.mx_SetkaAuthPage .mx_Login_submit {
+    width: 100% !important;
+    border-radius: 14px !important;
+    min-height: 44px;
+    font-weight: 600 !important;
+}
+
+.mx_SetkaAuthPage .mx_Welcome {
+    width: 100%;
+    padding: 32px 28px 24px !important;
+    box-sizing: border-box;
+    background: transparent !important;
+}
+
+.mx_SetkaAuthPage .mx_DefaultWelcome_setka {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 10px;
+}
+
+.mx_SetkaAuthPage .mx_DefaultWelcome_setka .mx_DefaultWelcome_logo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px;
+    border-radius: 22px;
+    background: rgb(255 255 255 / 6%);
+    border: 1px solid rgb(255 255 255 / 12%);
+    box-shadow: 0 12px 32px color-mix(in srgb, var(--setka-accent-user, #7c5cff) 28%, transparent);
+    transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mx_SetkaAuthPage .mx_DefaultWelcome_setka .mx_DefaultWelcome_logo:hover {
+    transform: translateY(-2px) scale(1.03);
+}
+
+.mx_SetkaAuthPage .mx_DefaultWelcome_buttons {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+.mx_SetkaAuthPage .mx_DefaultWelcome_buttons > a,
+.mx_SetkaAuthPage .mx_DefaultWelcome_buttons > button {
+    width: 100%;
+    border-radius: 14px !important;
+    min-height: 44px;
+    font-weight: 600 !important;
+    transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), filter 140ms ease, background-color 140ms ease;
+}
+
+.mx_SetkaAuthPage .mx_DefaultWelcome_buttons > a:hover,
+.mx_SetkaAuthPage .mx_DefaultWelcome_buttons > button:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.06);
+}
+
+.mx_SetkaAuthPage .mx_DefaultWelcome_buttons > a:active,
+.mx_SetkaAuthPage .mx_DefaultWelcome_buttons > button:active {
+    transform: scale(0.985);
+}
+
+.mx_SetkaAuthPage .mx_AuthFooter {
+    position: relative;
+    z-index: 2;
+    margin-top: 16px;
+    color: rgb(255 255 255 / 68%);
+}

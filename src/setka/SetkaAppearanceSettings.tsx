@@ -14,6 +14,7 @@ import {
     setkaAppearanceStore,
     SETKA_APPEARANCE_CHANGED,
     type SetkaAppearanceSettings as SetkaAppearanceState,
+    type SetkaWallpaperMouseMode,
 } from "./setkaAppearanceStore";
 import { isSetkaSnowEnabled, setSetkaSnowEnabled } from "./SetkaNewYearOverlay";
 
@@ -116,6 +117,13 @@ const SetkaAppearanceSettings: React.FC = () => {
         [persist, settings],
     );
 
+    const onWallpaperMouseMode = useCallback(
+        (mode: SetkaWallpaperMouseMode) => {
+            persist({ ...settings, wallpaperMouseMode: mode });
+        },
+        [persist, settings],
+    );
+
     return (
         <div className="mx_SetkaAppearanceSettings">
             <p className="mx_SetkaAppearanceSettings_hint">{_t("setka|appearance|hint")}</p>
@@ -196,6 +204,30 @@ const SetkaAppearanceSettings: React.FC = () => {
                         onChange={(event) => onCursorGlow(event.target.checked)}
                     />
                 </label>
+
+                <div className="mx_SetkaAppearanceSettings_field mx_SetkaAppearanceSettings_mouseRow">
+                    <span>Шевеление узора от мыши</span>
+                    <div className="mx_SetkaPreviewChips">
+                        {(
+                            [
+                                { id: "off", label: "Выкл" },
+                                { id: "canvas", label: "Живой (Canvas)" },
+                            ] as const
+                        ).map((opt) => (
+                            <button
+                                key={opt.id}
+                                type="button"
+                                className={
+                                    "mx_SetkaPreviewChip" +
+                                    ((settings.wallpaperMouseMode ?? "canvas") === opt.id ? " mx_SetkaPreviewChip_active" : "")
+                                }
+                                onClick={() => onWallpaperMouseMode(opt.id)}
+                            >
+                                {opt.label}
+                            </button>
+                        ))}
+                    </div>
+                </div>
 
                 <label className="mx_SetkaAppearanceSettings_field">
                     <span>{_t("setka|appearance|glass_opacity")}</span>

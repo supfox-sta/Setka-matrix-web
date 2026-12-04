@@ -12,6 +12,8 @@ import classNames from "classnames";
 
 import SdkConfig from "../../../SdkConfig";
 import AuthFooter from "./AuthFooter";
+import { isSetkaHomeserver } from "../../../setka/SetkaConfig";
+import SetkaAuthBackdrop from "../../../setka/SetkaAuthBackdrop";
 
 interface IProps {
     /**
@@ -44,9 +46,12 @@ export default class AuthPage extends React.PureComponent<React.PropsWithChildre
     }
 
     public render(): React.ReactElement {
-        const pageStyle = {
-            background: `center/cover fixed url(${AuthPage.getWelcomeBackgroundUrl()})`,
-        };
+        const isSetka = isSetkaHomeserver();
+        const pageStyle = isSetka
+            ? undefined
+            : {
+                  background: `center/cover fixed url(${AuthPage.getWelcomeBackgroundUrl()})`,
+              };
 
         const modalStyle: React.CSSProperties = {
             position: "relative",
@@ -60,7 +65,7 @@ export default class AuthPage extends React.PureComponent<React.PropsWithChildre
             bottom: 0,
             left: 0,
             filter: "blur(40px)",
-            background: pageStyle.background,
+            background: pageStyle?.background,
         };
 
         const modalContentStyle: React.CSSProperties = {
@@ -70,7 +75,7 @@ export default class AuthPage extends React.PureComponent<React.PropsWithChildre
         };
 
         let modalBlur;
-        if (this.props.addBlur !== false) {
+        if (!isSetka && this.props.addBlur !== false) {
             // Blur out the background: add a `div` which covers the content behind the modal,
             // and blurs it out.
             modalBlur = <div className="mx_AuthPage_modalBlur" style={blurStyle} />;
@@ -78,11 +83,13 @@ export default class AuthPage extends React.PureComponent<React.PropsWithChildre
 
         const modalClasses = classNames({
             mx_AuthPage_modal: true,
-            mx_AuthPage_modal_withBlur: this.props.addBlur !== false,
+            mx_AuthPage_modal_withBlur: !isSetka && this.props.addBlur !== false,
+            mx_SetkaAuthModal: isSetka,
         });
 
         return (
-            <div className="mx_AuthPage" style={pageStyle}>
+            <div className={classNames("mx_AuthPage", { mx_SetkaAuthPage: isSetka })} style={pageStyle}>
+                {isSetka && <SetkaAuthBackdrop />}
                 <div className={modalClasses} style={modalStyle}>
                     {modalBlur}
                     <main

@@ -90,6 +90,24 @@ SPDX-License-Identifier: AGPL-3.0-only OR GPL-3.0-only
     background: var(--cpd-color-bg-canvas-default);
 }
 
+.mx_SetkaDownloadDialog_desktop {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: var(--cpd-space-3x);
+    padding: var(--cpd-space-2x) 0;
+}
+
+.mx_SetkaDownloadDialog_desktopImg {
+    width: 100%;
+    max-width: 460px;
+    max-height: 270px;
+    object-fit: contain;
+    display: block;
+    filter: drop-shadow(0 16px 32px rgb(0 0 0 / 45%));
+}
+
 @media (max-width: 720px) {
     .mx_SetkaAndroidDownloadDialog_body {
         grid-template-columns: 1fr;

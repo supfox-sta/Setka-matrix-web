@@ -13,14 +13,15 @@ import QRCode from "../components/views/elements/QRCode";
 
 interface Props {
     onFinished: () => void;
-    initialPlatform?: "ios" | "android";
+    initialPlatform?: "ios" | "android" | "desktop";
 }
 
 const STEPS = ["download", "install", "done"] as const;
 const APP_STORE_URL = "https://apps.apple.com/ru/app/%D1%81%D0%B5%D1%82%D0%BA%D0%B0-matrix/id6792517062";
+const DESKTOP_WIN_X64_URL = "https://setka-matrix.ru/desktop/x64/SMD.exe";
 
 const SetkaAndroidDownloadDialog: React.FC<Props> = ({ onFinished, initialPlatform = "ios" }) => {
-    const [platform, setPlatform] = useState<"ios" | "android">(initialPlatform);
+    const [platform, setPlatform] = useState<"ios" | "android" | "desktop">(initialPlatform);
     const [stepIndex, setStepIndex] = useState(0);
     const step = STEPS[stepIndex];
 
@@ -65,9 +66,40 @@ const SetkaAndroidDownloadDialog: React.FC<Props> = ({ onFinished, initialPlatfo
                 >
                     Android (APK)
                 </button>
+                <button
+                    type="button"
+                    role="tab"
+                    aria-selected={platform === "desktop"}
+                    className={"mx_SetkaDownloadDialog_tab" + (platform === "desktop" ? " mx_SetkaDownloadDialog_tab_active" : "")}
+                    onClick={() => setPlatform("desktop")}
+                >
+                    Настольный клиент
+                </button>
             </div>
 
-            {platform === "ios" ? (
+            {platform === "desktop" ? (
+                <div className="mx_SetkaDownloadDialog_desktop">
+                    <img
+                        className="mx_SetkaDownloadDialog_desktopImg"
+                        src="themes/setka/img/setka-desktop-preview.png"
+                        alt="Настольный клиент Сетки"
+                    />
+                    <Text size="lg" weight="semibold">
+                        Настольный клиент Сетки
+                    </Text>
+                    <div className="mx_SetkaDownloadDialog_actions">
+                        <Button
+                            kind="primary"
+                            onClick={() => window.open(DESKTOP_WIN_X64_URL, "_blank", "noopener,noreferrer")}
+                        >
+                            Windows x64
+                        </Button>
+                        <Button kind="secondary" onClick={onFinished}>
+                            {_t("action|close")}
+                        </Button>
+                    </div>
+                </div>
+            ) : platform === "ios" ? (
                 <div className="mx_SetkaDownloadDialog_ios">
                     <div className="mx_SetkaDownloadDialog_qrWrap">
                         <QRCode data={APP_STORE_URL} width={200} />

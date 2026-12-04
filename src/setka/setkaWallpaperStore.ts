@@ -25,6 +25,7 @@ const STORAGE_SAVED_PRESETS = "setka.wallpaper.saved_presets";
 
 export type SetkaWallpaperPattern =
     | "setka"
+    | "topo"
     | "snow"
     | "geo"
     | "waves"
@@ -52,6 +53,7 @@ export interface SetkaWallpaperPreset {
 
 export const SETKA_WALLPAPER_PATTERNS: { id: SetkaWallpaperPattern; label: string; emoji: string }[] = [
     { id: "setka", label: "Иконки", emoji: "💬" },
+    { id: "topo", label: "Топография", emoji: "🗺️" },
     { id: "lines", label: "Линии", emoji: "📐" },
     { id: "waves", label: "Волны", emoji: "〰️" },
     { id: "grid", label: "Сетка", emoji: "🕸️" },
@@ -70,6 +72,7 @@ export const SETKA_WALLPAPER_ANGLES = [-30, -15, 0, 15, 30, 45] as const;
 
 export const SETKA_WALLPAPER_PRESETS: SetkaWallpaperPreset[] = [
     { id: "midnight", name: "Космос", emoji: "🌌", baseColor: "#110d24", accentColor: "#7c5cff", isDark: true, pattern: "stars", angle: 0 },
+    { id: "topo", name: "Топография", emoji: "🗺️", baseColor: "#0e1124", accentColor: "#8b5cf6", isDark: true, pattern: "topo", angle: 0 },
     { id: "aurora", name: "Океан", emoji: "🌊", baseColor: "#0b192c", accentColor: "#38bdf8", isDark: true, pattern: "waves", angle: -15 },
     { id: "emerald", name: "Хвоя", emoji: "🌲", baseColor: "#0a1f1a", accentColor: "#10b981", isDark: true, pattern: "setka", angle: 0 },
     { id: "sunset", name: "Закат", emoji: "🌅", baseColor: "#241022", accentColor: "#f43f5e", isDark: true, pattern: "geo", angle: 15 },
@@ -165,6 +168,15 @@ export function getSetkaPatternDataUrl(
     let body = "";
     if (pattern === "setka") {
         body = SETKA_PATTERN_PATHS;
+    } else if (pattern === "topo") {
+        // Seamless contour lines matching on 0/180 edges
+        body =
+            `<path d="M0 32 C38 14, 72 52, 114 34 C146 20, 162 18, 180 32"/>` +
+            `<path d="M0 74 C36 52, 68 96, 110 72 C142 54, 160 60, 180 74"/>` +
+            `<path d="M0 118 C42 138, 86 98, 126 122 C152 136, 166 130, 180 118"/>` +
+            `<path d="M0 158 C36 142, 78 174, 120 152 C148 138, 164 148, 180 158"/>` +
+            `<path d="M38 16 C64 4, 96 22, 84 44 C72 64, 34 52, 24 34 C18 24, 24 22, 38 16 Z"/>` +
+            `<path d="M126 88 C148 76, 170 94, 158 112 C146 130, 114 120, 110 104 C108 94, 116 92, 126 88 Z"/>`;
     } else if (pattern === "snow") {
         body =
             `<path d="M40 20v36M22 38h36M27 25l26 26M53 25L27 51"/>` +

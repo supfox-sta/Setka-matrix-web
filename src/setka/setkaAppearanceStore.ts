@@ -7,6 +7,8 @@ import { EventEmitter } from "events";
 
 const STORAGE_KEY = "setka.appearance.v1";
 
+export type SetkaWallpaperMouseMode = "off" | "canvas";
+
 export interface SetkaAppearanceSettings {
     /** Panel glass opacity, 12–48 (maps to alpha). */
     glassOpacity: number;
@@ -20,6 +22,8 @@ export interface SetkaAppearanceSettings {
     glassEnabled: boolean;
     /** Subtle cursor-following highlight on glass surfaces. */
     cursorGlow: boolean;
+    /** Interactive wallpaper reaction around cursor. */
+    wallpaperMouseMode: SetkaWallpaperMouseMode;
 }
 
 export const SETKA_APPEARANCE_DEFAULTS: SetkaAppearanceSettings = {
@@ -29,6 +33,7 @@ export const SETKA_APPEARANCE_DEFAULTS: SetkaAppearanceSettings = {
     interfaceColor: "#2c2c34",
     glassEnabled: true,
     cursorGlow: true,
+    wallpaperMouseMode: "canvas",
 };
 
 export const SETKA_INTERFACE_PRESETS = [
@@ -103,6 +108,10 @@ export function readSetkaAppearance(): SetkaAppearanceSettings {
             ),
             glassEnabled: parsed.glassEnabled !== false,
             cursorGlow: parsed.cursorGlow !== false,
+            wallpaperMouseMode:
+                parsed.wallpaperMouseMode === "off" || parsed.wallpaperMouseMode === "canvas"
+                    ? parsed.wallpaperMouseMode
+                    : SETKA_APPEARANCE_DEFAULTS.wallpaperMouseMode,
         };
     } catch {
         return { ...SETKA_APPEARANCE_DEFAULTS };
@@ -117,6 +126,7 @@ export function writeSetkaAppearance(settings: SetkaAppearanceSettings): void {
         interfaceColor: normalizeHex(settings.interfaceColor, SETKA_APPEARANCE_DEFAULTS.interfaceColor),
         glassEnabled: settings.glassEnabled !== false,
         cursorGlow: settings.cursorGlow !== false,
+        wallpaperMouseMode: settings.wallpaperMouseMode ?? SETKA_APPEARANCE_DEFAULTS.wallpaperMouseMode,
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
     setkaAppearanceStore.emit(SETKA_APPEARANCE_CHANGED, normalized);
@@ -146,6 +156,7 @@ export function applySetkaAppearanceToDocument(settings: SetkaAppearanceSettings
     root.dataset.setkaBlur = settings.glassEnabled && settings.blurPx > 0 ? "on" : "off";
     root.dataset.setkaGlass = settings.glassEnabled ? "on" : "off";
     root.dataset.setkaCursorGlow = settings.cursorGlow !== false ? "on" : "off";
+    root.dataset.setkaWallpaperMouse = settings.wallpaperMouseMode ?? "canvas";
     if (!settings.glassEnabled) {
         root.style.setProperty("--setka-glass-alpha", "1");
         root.style.setProperty("--setka-glass-alpha-2", "1");
